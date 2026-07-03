@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Registrasi Toko Baru - iFinance Pro</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800;900&family=Plus+Jakarta+Sans:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: radial-gradient(circle at top right, #0f172a, #020617);
+        }
+        .font-outfit {
+            font-family: 'Outfit', sans-serif;
+        }
+        .clay-card {
+            background: rgba(15, 23, 42, 0.45);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+        }
+        .clay-input {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: #f8fafc;
+            transition: all 0.2s;
+        }
+        .clay-input:focus {
+            outline: none;
+            border-color: #6366f1;
+            background: rgba(255, 255, 255, 0.05);
+            box-shadow: 0 0 10px rgba(99, 102, 241, 0.15);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <div class="clay-card max-w-md w-full rounded-3xl p-8 text-slate-200 relative overflow-hidden">
+        
+        <!-- Background light streak -->
+        <div class="absolute -top-16 -left-16 w-36 h-36 bg-indigo-500/10 rounded-full blur-3xl"></div>
+
+        <!-- Header -->
+        <div class="text-center mb-6">
+            <h2 class="text-2xl font-black text-white font-outfit tracking-tight">Daftarkan Toko Ritel Anda</h2>
+            <p class="text-xs text-slate-400 mt-1">Dapatkan **Uji Coba Gratis 14 Hari** untuk mengelola keuangan multi-cabang.</p>
+        </div>
+
+        <% if (error) { %>
+            <div class="bg-rose-500/10 border border-rose-500/20 text-rose-400 p-3.5 rounded-xl text-xs text-center mb-4">
+                <%= error %>
+            </div>
+        <% } %>
+
+        <form action="/auth/register-tenant" method="POST" class="space-y-4 text-xs" onsubmit="return validateForm(this)">
+            
+            <!-- Company Info -->
+            <div>
+                <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5 pl-1">Nama Perusahaan / Toko</label>
+                <input type="text" name="company_name" placeholder="Contoh: iBox Store Surabaya" required
+                    class="w-full p-3.5 rounded-xl clay-input">
+            </div>
+
+            <!-- Owner Info -->
+            <div>
+                <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5 pl-1">Nama Owner / Pemilik</label>
+                <input type="text" name="owner_name" placeholder="Contoh: Hendry Wijaya" required
+                    class="w-full p-3.5 rounded-xl clay-input">
+            </div>
+
+            <!-- Email & Login -->
+            <div>
+                <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5 pl-1">Email Owner (Untuk Login)</label>
+                <input type="email" name="email" placeholder="Contoh: owner@store.com" required
+                    class="w-full p-3.5 rounded-xl clay-input">
+            </div>
+
+            <!-- Password Grid -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5 pl-1">Kata Sandi</label>
+                    <input type="password" name="password" placeholder="••••••••" required
+                        class="w-full p-3.5 rounded-xl clay-input">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5 pl-1">Konfirmasi Sandi</label>
+                    <input type="password" name="confirm_password" placeholder="••••••••" required
+                        class="w-full p-3.5 rounded-xl clay-input">
+                </div>
+            </div>
+
+            <!-- Submit Button -->
+            <button type="submit" class="w-full py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 font-black text-xs transition duration-200 text-white shadow-lg shadow-indigo-950/50 uppercase tracking-wider mt-2">
+                Mulai Uji Coba Gratis
+            </button>
+        </form>
+
+        <div class="text-center mt-6 pt-4 border-t border-slate-800/80 text-[11px] text-slate-400">
+            Sudah terdaftar? <a href="/auth/login" class="text-indigo-400 hover:text-indigo-300 font-bold transition">Masuk Sistem</a>
+        </div>
+    </div>
+
+    <script>
+        function validateForm(form) {
+            const pass = form.password.value;
+            const confirm = form.confirm_password.value;
+            if (pass !== confirm) {
+                alert('Gagal: Konfirmasi kata sandi tidak cocok.');
+                return false;
+            }
+            if (pass.length < 6) {
+                alert('Gagal: Kata sandi minimal harus 6 karakter.');
+                return false;
+            }
+            return true;
+        }
+    </script>
+
+</body>
+</html>

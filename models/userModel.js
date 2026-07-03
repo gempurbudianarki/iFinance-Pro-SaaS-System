@@ -1,46 +1,47 @@
 const db = require('../config/db');
 
 const User = {
-    getAll: async () => {
+    getAll: async (companyId) => {
         const query = `
             SELECT u.id, u.name, u.email, u.role, u.branch_id, b.name as branch_name, u.created_at
             FROM users u
             LEFT JOIN branches b ON u.branch_id = b.id
+            WHERE u.company_id = ?
             ORDER BY u.role ASC, u.name ASC
         `;
-        const [rows] = await db.query(query);
+        const [rows] = await db.query(query, [companyId]);
         return rows;
     },
 
-    create: async (name, email, hashedPassword, role, branchId) => {
+    create: async (companyId, name, email, hashedPassword, role, branchId) => {
         const query = `
-            INSERT INTO users (name, email, password, role, branch_id)
-            VALUES (?, ?, ?, ?, ?)
+            INSERT INTO users (company_id, name, email, password, role, branch_id)
+            VALUES (?, ?, ?, ?, ?, ?)
         `;
-        const [result] = await db.query(query, [name, email, hashedPassword, role, branchId || null]);
+        const [result] = await db.query(query, [companyId, name, email, hashedPassword, role, branchId || null]);
         return result.insertId;
     },
 
-    update: async (id, name, email, role, branchId) => {
+    update: async (companyId, id, name, email, role, branchId) => {
         const query = `
             UPDATE users
             SET name = ?, email = ?, role = ?, branch_id = ?
-            WHERE id = ?
+            WHERE id = ? AND company_id = ?
         `;
-        return await db.query(query, [name, email, role, branchId || null, id]);
+        return await db.query(query, [name, email, role, branchId || null, id, companyId]);
     },
 
-    updatePassword: async (id, hashedPassword) => {
+    updatePassword: async (companyId, id, hashedPassword) => {
         const query = `
             UPDATE users
             SET password = ?
-            WHERE id = ?
+            WHERE id = ? AND company_id = ?
         `;
-        return await db.query(query, [hashedPassword, id]);
+        return await db.query(query, [hashedPassword, id, companyId]);
     },
 
-    delete: async (id) => {
-        return await db.query('DELETE FROM users WHERE id = ?', [id]);
+    delete: async (companyId, id) => {
+        return await db.query('DELETE FROM users WHERE id = ? AND company_id = ?', [id, companyId]);
     }
 };
 

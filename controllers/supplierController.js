@@ -6,16 +6,17 @@ const db = require('../config/db');
 exports.getSuppliersPage = async (req, res) => {
     try {
         const branchId = req.session.branchId || null;
+        const companyId = req.session.companyId;
         
-        const suppliers = await Supplier.getAllSuppliers() || [];
-        const purchaseOrders = await Supplier.getAllPurchaseOrders(branchId) || [];
-        const products = await Finance.getProductsByBranch(branchId) || [];
+        const suppliers = await Supplier.getAllSuppliers(companyId) || [];
+        const purchaseOrders = await Supplier.getAllPurchaseOrders(companyId, branchId) || [];
+        const products = await Finance.getProductsByBranch(companyId, branchId) || [];
         
         let branches = [];
         if (req.session.userRole === 'owner') {
-            branches = await Branch.getAll() || [];
+            branches = await Branch.getAll(companyId) || [];
         } else {
-            const allBranches = await Branch.getAll() || [];
+            const allBranches = await Branch.getAll(companyId) || [];
             branches = allBranches.filter(b => b.id === req.session.branchId);
         }
 
@@ -38,7 +39,7 @@ exports.getSuppliersPage = async (req, res) => {
 exports.addSupplier = async (req, res) => {
     try {
         const { name, contact, address } = req.body;
-        await Supplier.createSupplier(name, contact, address);
+        await Supplier.createSupplier(req.session.companyId, name, contact, address);
         res.redirect('/finance/suppliers');
     } catch (error) {
         res.status(500).send("Gagal menambah data supplier: " + error.message);
@@ -48,7 +49,7 @@ exports.addSupplier = async (req, res) => {
 exports.editSupplier = async (req, res) => {
     try {
         const { id, name, contact, address } = req.body;
-        await Supplier.updateSupplier(id, name, contact, address);
+        await Supplier.updateSupplier(req.session.companyId, id, name, contact, address);
         res.redirect('/finance/suppliers');
     } catch (error) {
         res.status(500).send("Gagal mengubah data supplier: " + error.message);
@@ -58,7 +59,7 @@ exports.editSupplier = async (req, res) => {
 exports.removeSupplier = async (req, res) => {
     try {
         const { id } = req.params;
-        await Supplier.deleteSupplier(id);
+        await Supplier.deleteSupplier(req.session.companyId, id);
         res.redirect('/finance/suppliers');
     } catch (error) {
         res.status(500).send("Gagal menghapus supplier: " + error.message);
@@ -69,6 +70,7 @@ exports.processRestock = async (req, res) => {
     try {
         const userRole = req.session.userRole;
         const userBranchId = req.session.branchId;
+        const companyId = req.session.companyId;
         const AuditLog = require('../models/auditModel');
         
         let { branch_id, product_id, supplier_id, quantity, cost_price, imeis } = req.body;
@@ -78,10 +80,13 @@ exports.processRestock = async (req, res) => {
             branch_id = userBranchId;
         }
 
-        // Security check: Verify product exists and belongs to the selected branch
-        const [prodRows] = await db.query('SELECT branch_id, model_name, variant, selling_price FROM products WHERE id = ?', [product_id]);
-        if (prodRows.length === 0 || prodRows[0].branch_id !== parseInt(branch_id)) {
-            return res.status(403).send('Akses ditolak: Produk tidak terdaftar di cabang tersebut.');
+        // Security check: Verify product exists and belongs to the selected branch and company
+        const [prodRows] = await db.query(
+            'SELECT branch_id, model_name, variant, selling_price FROM products WHERE id = ? AND branch_id = ? AND company_id = ?', 
+            [product_id, branch_id, companyId]
+        );
+        if (prodRows.length === 0) {
+            return res.status(403).send('Akses ditolak: Produk tidak terdaftar di cabang tersebut atau terjadi pelanggaran keamanan tenant.');
         }
 
         // 1. Validasi Margin Keuntungan Negatif
@@ -95,7 +100,7 @@ exports.processRestock = async (req, res) => {
             return res.status(400).send(`Gagal memproses PO: Jumlah IMEI yang diinput (${imeiList.length}) harus sama dengan Qty restok (${quantity}).`);
         }
 
-        await Supplier.createPurchaseOrder(branch_id, product_id, supplier_id, quantity, cost_price, imeis);
+        await Supplier.createPurchaseOrder(companyId, branch_id, product_id, supplier_id, quantity, cost_price, imeis);
 
         // Audit Log
         AuditLog.log(

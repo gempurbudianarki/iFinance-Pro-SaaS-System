@@ -7,10 +7,11 @@ const AuditLog = require('../models/auditModel');
 exports.getTransfersPage = async (req, res) => {
     try {
         const branchId = req.session.branchId || null;
+        const companyId = req.session.companyId;
         
-        const transfers = await Transfer.getAll(branchId) || [];
-        const products = await Finance.getProductsByBranch(branchId) || [];
-        const branches = await Branch.getAll() || [];
+        const transfers = await Transfer.getAll(companyId, branchId) || [];
+        const products = await Finance.getProductsByBranch(companyId, branchId) || [];
+        const branches = await Branch.getAll(companyId) || [];
 
         res.render('transfers', {
             transfers,
@@ -31,6 +32,7 @@ exports.executeTransfer = async (req, res) => {
     try {
         const userRole = req.session.userRole;
         const userBranchId = req.session.branchId;
+        const companyId = req.session.companyId;
 
         let { product_id, from_branch_id, to_branch_id, quantity } = req.body;
 
@@ -43,13 +45,16 @@ exports.executeTransfer = async (req, res) => {
             return res.status(400).send('Cabang asal dan tujuan tidak boleh sama.');
         }
 
-        // Security check: Verify that product belongs to the source branch
-        const [prodRows] = await db.query('SELECT branch_id, model_name, variant FROM products WHERE id = ?', [product_id]);
+        // Security check: Verify that product belongs to the source branch and company
+        const [prodRows] = await db.query(
+            'SELECT branch_id, model_name, variant FROM products WHERE id = ? AND company_id = ?', 
+            [product_id, companyId]
+        );
         if (prodRows.length === 0 || prodRows[0].branch_id !== parseInt(from_branch_id)) {
             return res.status(403).send('Akses ditolak: Produk tidak terdaftar di cabang asal.');
         }
 
-        await Transfer.create(product_id, from_branch_id, to_branch_id, quantity);
+        await Transfer.create(companyId, product_id, from_branch_id, to_branch_id, quantity);
 
         // Audit Log
         AuditLog.log(
@@ -72,9 +77,10 @@ exports.approveTransfer = async (req, res) => {
         const { id } = req.body;
         const userRole = req.session.userRole;
         const userBranchId = req.session.branchId;
+        const companyId = req.session.companyId;
 
         // 1. Ambil detail transfer
-        const [rows] = await db.query('SELECT * FROM stock_transfers WHERE id = ?', [id]);
+        const [rows] = await db.query('SELECT * FROM stock_transfers WHERE id = ? AND company_id = ?', [id, companyId]);
         if (rows.length === 0) return res.status(404).send('Transfer tidak ditemukan.');
         
         const transfer = rows[0];
@@ -88,10 +94,10 @@ exports.approveTransfer = async (req, res) => {
         }
 
         // 2. Jalankan persetujuan transfer di model
-        await Transfer.approve(id);
+        await Transfer.approve(companyId, id);
 
         // 3. Log Aktivitas Audit
-        const [prodRows] = await db.query('SELECT model_name, variant FROM products WHERE id = ?', [transfer.product_id]);
+        const [prodRows] = await db.query('SELECT model_name, variant FROM products WHERE id = ? AND company_id = ?', [transfer.product_id, companyId]);
         const prod = prodRows[0];
         AuditLog.log(
             req.session.userId,

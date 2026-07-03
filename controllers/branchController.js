@@ -8,7 +8,7 @@ exports.getBranches = async (req, res) => {
         if (req.session.userRole === 'employee') {
             return res.status(403).send('Akses ditolak: Karyawan tidak memiliki wewenang untuk melihat jaringan cabang.');
         }
-        const branches = await Branch.getAll() || [];
+        const branches = await Branch.getAll(req.session.companyId) || [];
         res.render('branches', { branches });
     } catch (error) {
         res.status(500).send(error.message);
@@ -22,7 +22,7 @@ exports.createBranch = async (req, res) => {
             return res.status(403).send('Akses ditolak: Hanya Owner yang dapat meresmikan cabang baru.');
         }
         const { name, location } = req.body;
-        const branchId = await Branch.create(name, location);
+        const branchId = await Branch.create(req.session.companyId, name, location);
 
         AuditLog.log(
             req.session.userId,
@@ -46,7 +46,7 @@ exports.editBranch = async (req, res) => {
             return res.status(403).send('Akses ditolak: Hanya Owner yang dapat memperbarui informasi cabang.');
         }
         const { id, name, location } = req.body;
-        await Branch.updateBranch(id, name, location);
+        await Branch.updateBranch(req.session.companyId, id, name, location);
 
         AuditLog.log(
             req.session.userId,
@@ -70,7 +70,7 @@ exports.removeBranch = async (req, res) => {
             return res.status(403).send('Akses ditolak: Hanya Owner yang dapat menghapus cabang toko.');
         }
         const { id } = req.params;
-        await Branch.deleteBranch(id);
+        await Branch.deleteBranch(req.session.companyId, id);
 
         AuditLog.log(
             req.session.userId,

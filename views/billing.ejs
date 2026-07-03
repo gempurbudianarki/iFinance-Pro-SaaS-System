@@ -1,0 +1,152 @@
+<%- include('layouts/header') %>
+
+<!-- Page Title -->
+<div class="mb-8 relative z-10">
+    <h2 class="text-3xl font-black text-slate-800 tracking-tight font-outfit">Siklus Hidup & Billing Langganan</h2>
+    <p class="text-slate-500 text-xs mt-1">Perpanjang masa aktif lisensi SaaS toko Anda, kelola tagihan pembayaran, dan pantau riwayat invoice.</p>
+</div>
+
+<!-- Billing and Renewal Status -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8 relative z-10 items-start">
+
+    <!-- Left Column: Subscription Status Card -->
+    <div class="clay-card p-6 flex flex-col justify-between group">
+        <div>
+            <div class="flex justify-between items-start mb-4">
+                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-widest font-outfit">Status Langganan</span>
+                <span class="p-2 rounded-xl border shadow-sm <%= company.sub_status === 'active' ? 'bg-emerald-100 text-emerald-600 border-emerald-200' : 'bg-rose-100 text-rose-600 border-rose-200' %>">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4.5 w-4.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>
+                </span>
+            </div>
+            
+            <h3 class="text-2xl font-black font-outfit uppercase tracking-wider mb-2 <%= company.sub_status === 'active' ? 'text-emerald-600' : 'text-rose-600' %>">
+                <%= company.sub_status === 'active' ? 'AKTIF' : (company.sub_status === 'suspended' ? 'DIBLOKIR' : 'KEDALUWARSA') %>
+            </h3>
+            
+            <p class="text-xs text-slate-500 font-medium">
+                Berlaku hingga: <strong class="text-slate-800"><%= company.sub_expires_at ? new Date(company.sub_expires_at).toLocaleDateString('id-ID', {day: 'numeric', month: 'long', year: 'numeric'}) : 'Tidak Terbatas' %></strong>
+            </p>
+
+            <% if (locals.showGraceWarning) { %>
+                <div class="mt-4 p-3 bg-amber-500/10 border border-amber-500/20 text-amber-600 rounded-xl text-[10px] leading-relaxed">
+                    <strong>Masa Tenggang Aktif!</strong> Ruko Anda akan dikunci total dalam <strong><%= locals.graceDaysLeft %> hari</strong> jika tidak segera membayar tagihan perpanjangan.
+                </div>
+            <% } %>
+        </div>
+        
+        <p class="text-[10px] text-slate-400 border-t border-slate-100 pt-3 mt-6 font-medium">Sistem lisensi Multi-Tenant iFinance Pro.</p>
+    </div>
+
+    <!-- Right Column: Renewal Form -->
+    <div class="lg:col-span-2 clay-card p-6">
+        <h3 class="text-xs font-bold mb-5 text-indigo-600 flex items-center gap-2 font-outfit uppercase tracking-wider">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+            Perpanjang Lisensi Langganan Ruko
+        </h3>
+
+        <form action="/finance/billing/pay" method="POST" enctype="multipart/form-data" class="space-y-4 text-xs">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                
+                <!-- Package Option -->
+                <div>
+                    <label class="block text-slate-500 font-bold mb-1.5 pl-1.5 uppercase tracking-wider text-[10px]">Pilih Paket Lisensi</label>
+                    <select name="billing_period" id="packageSelect" onchange="updateAmount()" required class="w-full p-3.5 clay-input cursor-pointer">
+                        <option value="1" data-price="250000">1 Bulan - Rp 250.000</option>
+                        <option value="6" data-price="1350000">6 Bulan - Rp 1.350.000 (Hemat 10%)</option>
+                        <option value="12" data-price="2500000">12 Bulan - Rp 2.500.000 (Hemat 17%)</option>
+                    </select>
+                </div>
+
+                <!-- Price view (readonly) -->
+                <div>
+                    <label class="block text-slate-500 font-bold mb-1.5 pl-1.5 uppercase tracking-wider text-[10px]">Nominal Transfer</label>
+                    <input type="text" id="amountDisplay" readonly value="Rp 250.000" class="w-full p-3.5 clay-input bg-slate-50 text-slate-500 font-extrabold cursor-not-allowed">
+                    <input type="hidden" name="amount" id="amountVal" value="250000">
+                </div>
+            </div>
+
+            <!-- Transfer bank details info banner -->
+            <div class="bg-indigo-50 border border-indigo-100 p-4 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs leading-none">
+                <div>
+                    <p class="text-[9px] text-slate-400 font-bold uppercase tracking-wider">Rekening BCA Transfer</p>
+                    <p class="font-extrabold text-slate-700 text-sm font-outfit mt-1">8837-2911-3006</p>
+                    <p class="text-[10px] text-slate-500 mt-0.5">a/n PT iFinance Solusindo</p>
+                </div>
+                <div class="text-left md:text-right">
+                    <p class="text-[9px] text-slate-400 font-bold uppercase tracking-wider">Paket Ritel</p>
+                    <p class="font-black text-indigo-600 text-xs font-outfit mt-1">iFinance Pro Enterprise SaaS</p>
+                </div>
+            </div>
+
+            <!-- File Upload -->
+            <div>
+                <label class="block text-slate-500 font-bold mb-1.5 pl-1.5 uppercase tracking-wider text-[10px]">Unggah Bukti Transfer Bank (Gambar / JPG / PNG)</label>
+                <input type="file" name="payment_proof" accept="image/*" required class="w-full p-3 clay-input cursor-pointer font-medium text-slate-500">
+            </div>
+
+            <button type="submit" class="w-full py-3.5 clay-btn clay-blue font-black uppercase tracking-wider mt-4">Kirim Bukti Pembayaran</button>
+        </form>
+    </div>
+</div>
+
+<!-- Invoice History Table -->
+<div class="clay-card p-6 relative z-10">
+    <h3 class="text-xs font-bold mb-4 text-emerald-600 uppercase tracking-wider font-outfit">Riwayat Pembayaran & Invoice</h3>
+    <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs border-collapse">
+            <thead>
+                <tr class="border-b-2 border-slate-100 text-slate-400 font-outfit">
+                    <th class="pb-3 pl-2">Tanggal Pengajuan</th>
+                    <th class="pb-3">Durasi</th>
+                    <th class="pb-3 text-right">Nominal</th>
+                    <th class="pb-3 text-center">Bukti Transfer</th>
+                    <th class="pb-3 text-center">Status</th>
+                    <th class="pb-3 text-center">Tanggal Konfirmasi</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 text-slate-700">
+                <% if (invoices.length === 0) { %>
+                    <tr>
+                        <td colspan="6" class="py-8 text-center text-slate-400 italic text-xs">Belum ada riwayat tagihan terdaftar.</td>
+                    </tr>
+                <% } else { %>
+                    <% invoices.forEach(inv => { %>
+                        <tr class="hover:bg-slate-50/50 transition">
+                            <td class="py-3.5 pl-2 text-slate-400 font-medium"><%= new Date(inv.created_at).toLocaleString('id-ID') %></td>
+                            <td class="py-3.5 font-bold text-slate-800"><%= inv.billing_period %> Bulan</td>
+                            <td class="py-3.5 text-right font-bold text-slate-600">Rp <%= inv.amount.toLocaleString('id-ID') %></td>
+                            <td class="py-3.5 text-center">
+                                <% if (inv.payment_proof) { %>
+                                    <a href="/uploads/<%= inv.payment_proof %>" target="_blank" class="text-indigo-600 hover:text-indigo-800 font-bold underline">Lihat Bukti</a>
+                                <% } else { %>
+                                    <span class="text-slate-400 italic">Tidak ada</span>
+                                <% } %>
+                            </td>
+                            <td class="py-3.5 text-center">
+                                <span class="inline-block px-2.5 py-0.5 rounded-lg text-[9px] font-bold uppercase tracking-wider font-outfit <%= inv.status === 'approved' ? 'bg-emerald-500/10 text-emerald-600 border border-emerald-500/20' : (inv.status === 'rejected' ? 'bg-rose-500/10 text-rose-600 border border-rose-500/20' : 'bg-amber-500/10 text-amber-600 border border-amber-500/20') %>">
+                                    <%= inv.status === 'approved' ? 'SELESAI' : (inv.status === 'rejected' ? 'DITOLAK' : 'PROSES') %>
+                                </span>
+                            </td>
+                            <td class="py-3.5 text-center text-slate-400">
+                                <%= inv.approved_at ? new Date(inv.approved_at).toLocaleDateString('id-ID') : '-' %>
+                            </td>
+                        </tr>
+                    <% }) %>
+                <% } %>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    function updateAmount() {
+        const select = document.getElementById('packageSelect');
+        const option = select.options[select.selectedIndex];
+        const price = parseFloat(option.getAttribute('data-price'));
+        
+        document.getElementById('amountDisplay').value = 'Rp ' + price.toLocaleString('id-ID');
+        document.getElementById('amountVal').value = price;
+    }
+</script>
+
+<%- include('layouts/footer') %>

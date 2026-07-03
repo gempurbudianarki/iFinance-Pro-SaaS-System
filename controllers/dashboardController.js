@@ -6,6 +6,10 @@ exports.getDashboard = async (req, res) => {
         const userRole = req.session.userRole;
         const userBranchId = req.session.branchId;
         
+        if (userRole === 'super_admin') {
+            return res.redirect('/super-admin/dashboard');
+        }
+        
         if (userRole === 'employee') {
             return res.redirect('/finance/cashier');
         }

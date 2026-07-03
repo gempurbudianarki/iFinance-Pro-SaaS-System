@@ -2,68 +2,71 @@ const db = require('../config/db');
 
 const Supplier = {
     // Supplier CRUD
-    getAllSuppliers: async () => {
-        const [rows] = await db.query('SELECT * FROM suppliers ORDER BY name ASC');
+    getAllSuppliers: async (companyId) => {
+        const [rows] = await db.query('SELECT * FROM suppliers WHERE company_id = ? ORDER BY name ASC', [companyId]);
         return rows;
     },
 
-    createSupplier: async (name, contact, address) => {
+    createSupplier: async (companyId, name, contact, address) => {
         const [result] = await db.query(
-            'INSERT INTO suppliers (name, contact, address) VALUES (?, ?, ?)',
-            [name, contact, address]
+            'INSERT INTO suppliers (company_id, name, contact, address) VALUES (?, ?, ?, ?)',
+            [companyId, name, contact, address]
         );
         return result.insertId;
     },
 
-    updateSupplier: async (id, name, contact, address) => {
+    updateSupplier: async (companyId, id, name, contact, address) => {
         return await db.query(
-            'UPDATE suppliers SET name = ?, contact = ?, address = ? WHERE id = ?',
-            [name, contact, address, id]
+            'UPDATE suppliers SET name = ?, contact = ?, address = ? WHERE id = ? AND company_id = ?',
+            [name, contact, address, id, companyId]
         );
     },
 
-    deleteSupplier: async (id) => {
-        return await db.query('DELETE FROM suppliers WHERE id = ?', [id]);
+    deleteSupplier: async (companyId, id) => {
+        return await db.query('DELETE FROM suppliers WHERE id = ? AND company_id = ?', [id, companyId]);
     },
 
     // Purchase Orders (Restocking)
-    getAllPurchaseOrders: async (branchId = null) => {
+    getAllPurchaseOrders: async (companyId, branchId = null) => {
         let query = `
             SELECT po.*, p.model_name, p.variant, s.name as supplier_name, b.name as branch_name
             FROM purchase_orders po
             JOIN products p ON po.product_id = p.id
             JOIN suppliers s ON po.supplier_id = s.id
             JOIN branches b ON po.branch_id = b.id
+            WHERE po.company_id = ?
         `;
+        const params = [companyId];
         if (branchId) {
-            query += ' WHERE po.branch_id = ' + db.escape(branchId);
+            query += ' AND po.branch_id = ?';
+            params.push(branchId);
         }
         query += ' ORDER BY po.purchase_date DESC';
-        const [rows] = await db.query(query);
+        const [rows] = await db.query(query, params);
         return rows;
     },
 
-    createPurchaseOrder: async (branchId, productId, supplierId, quantity, costPrice, imeis = '') => {
+    createPurchaseOrder: async (companyId, branchId, productId, supplierId, quantity, costPrice, imeis = '') => {
         // 1. Insert purchase order
         await db.query(
-            'INSERT INTO purchase_orders (branch_id, product_id, supplier_id, quantity, cost_price) VALUES (?, ?, ?, ?, ?)',
-            [branchId, productId, supplierId, quantity, costPrice]
+            'INSERT INTO purchase_orders (company_id, branch_id, product_id, supplier_id, quantity, cost_price) VALUES (?, ?, ?, ?, ?, ?)',
+            [companyId, branchId, productId, supplierId, quantity, costPrice]
         );
 
         // 2. Increase stock of the product
         await db.query(
-            'UPDATE products SET stock = stock + ? WHERE id = ?',
-            [quantity, productId]
+            'UPDATE products SET stock = stock + ? WHERE id = ? AND company_id = ?',
+            [quantity, productId, companyId]
         );
 
         // 3. Auto-capitalize to capital log
         const totalValue = parseFloat(costPrice) * parseInt(quantity);
-        const [prod] = await db.query('SELECT model_name, variant FROM products WHERE id = ?', [productId]);
+        const [prod] = await db.query('SELECT model_name, variant FROM products WHERE id = ? AND company_id = ?', [productId, companyId]);
         const details = prod.length > 0 ? `${prod[0].model_name} ${prod[0].variant}` : 'iPhone';
         
         await db.query(
-            'INSERT INTO capitals (branch_id, amount, description) VALUES (?, ?, ?)',
-            [branchId, totalValue, `Restok barang dari supplier otomatis: ${details} (${quantity} unit)`]
+            'INSERT INTO capitals (company_id, branch_id, amount, description) VALUES (?, ?, ?, ?)',
+            [companyId, branchId, totalValue, `Restok barang dari supplier otomatis: ${details} (${quantity} unit)`]
         );
 
         // 4. Record IMEIs in product_items

@@ -10,8 +10,9 @@ exports.getUsers = async (req, res) => {
             return res.status(403).send('Akses ditolak: Hanya pemilik toko yang dapat mengelola akun pengguna.');
         }
 
-        const users = await User.getAll() || [];
-        const branches = await Branch.getAll() || [];
+        const companyId = req.session.companyId;
+        const users = await User.getAll(companyId) || [];
+        const branches = await Branch.getAll(companyId) || [];
         
         res.render('users', {
             users,
@@ -34,11 +35,12 @@ exports.createUser = async (req, res) => {
         }
 
         const { name, email, password, role, branch_id } = req.body;
+        const companyId = req.session.companyId;
         
         const salt = await bcrypt.genSalt(10);
         const hashedPassword = await bcrypt.hash(password, salt);
         
-        await User.create(name, email, hashedPassword, role, branch_id);
+        await User.create(companyId, name, email, hashedPassword, role, branch_id);
 
         AuditLog.log(
             req.session.userId,
@@ -62,7 +64,8 @@ exports.editUser = async (req, res) => {
         }
 
         const { id, name, email, role, branch_id } = req.body;
-        await User.update(id, name, email, role, branch_id);
+        const companyId = req.session.companyId;
+        await User.update(companyId, id, name, email, role, branch_id);
 
         AuditLog.log(
             req.session.userId,
@@ -86,10 +89,11 @@ exports.changePassword = async (req, res) => {
         }
 
         const { id, new_password } = req.body;
+        const companyId = req.session.companyId;
         const salt = await bcrypt.genSalt(10);
         const hashedPassword = await bcrypt.hash(new_password, salt);
         
-        await User.updatePassword(id, hashedPassword);
+        await User.updatePassword(companyId, id, hashedPassword);
 
         AuditLog.log(
             req.session.userId,
@@ -113,12 +117,13 @@ exports.removeUser = async (req, res) => {
         }
 
         const { id } = req.params;
+        const companyId = req.session.companyId;
         // Protect the current logged in user from self deletion
         if (parseInt(id) === parseInt(req.session.userId)) {
             return res.status(400).send('Kesalahan: Anda tidak dapat menghapus akun Anda sendiri yang sedang aktif.');
         }
 
-        await User.delete(id);
+        await User.delete(companyId, id);
 
         AuditLog.log(
             req.session.userId,

@@ -32,16 +32,21 @@ app.use(session({
 app.use((req, res, next) => {
     if (req.session && req.session.userId) {
         res.locals.user = {
-            id:       req.session.userId,
-            name:     req.session.userName,
-            role:     req.session.userRole,
-            branchId: req.session.branchId
+            id:        req.session.userId,
+            name:      req.session.userName,
+            role:      req.session.userRole,
+            branchId:  req.session.branchId,
+            companyId: req.session.companyId
         };
     } else {
         res.locals.user = undefined;
     }
     next();
 });
+
+// Import subscription middleware
+const subscriptionMiddleware = require('./middleware/subscriptionMiddleware');
+app.use(subscriptionMiddleware);
 
 // ── 5. Import Routes & Controllers ──────────────────────────
 const dashboardRoutes  = require('./routes/dashboardRoutes');
@@ -52,6 +57,8 @@ const userRoutes       = require('./routes/userRoutes');
 const supplierRoutes   = require('./routes/supplierRoutes');
 const transferRoutes   = require('./routes/transferRoutes');
 const auditRoutes      = require('./routes/auditRoutes');
+const superAdminRoutes = require('./routes/superAdminRoutes');
+const billingRoutes    = require('./routes/billingRoutes');
 const authController   = require('./controllers/authController');
 
 // ── 6. Route Map ─────────────────────────────────────────────
@@ -63,6 +70,10 @@ app.get('/welcome', authController.getWelcome);
 app.use('/auth', authRoutes);
 app.use('/auth', userRoutes);
 app.use('/auth', auditRoutes);
+
+// Super Admin & Billing routes
+app.use('/', superAdminRoutes);
+app.use('/', billingRoutes);
 
 // App routes (semua dilindungi isAuthenticated di dalamnya)
 app.use('/',          dashboardRoutes);
