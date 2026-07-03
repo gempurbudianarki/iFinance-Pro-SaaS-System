@@ -4,9 +4,10 @@
 CREATE TABLE IF NOT EXISTS companies (
     id INT AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(255) NOT NULL,
-    sub_status ENUM('active', 'expired', 'suspended') NOT NULL DEFAULT 'active',
+    sub_status ENUM('active', 'expired', 'suspended', 'pending_payment') NOT NULL DEFAULT 'pending_payment',
     sub_expires_at TIMESTAMP NULL,
     grace_period_until TIMESTAMP NULL,
+    trial_claimed TINYINT(1) NOT NULL DEFAULT 0,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

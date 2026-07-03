@@ -73,7 +73,7 @@ async function seedSaaS() {
         graceUntil.setDate(graceUntil.getDate() + 3); // Grace period 3 hari
 
         await db.query(
-            "INSERT INTO companies (id, name, sub_status, sub_expires_at, grace_period_until) VALUES (1, 'iFinance Demo Ritel', 'active', ?, ?)",
+            "INSERT INTO companies (id, name, sub_status, sub_expires_at, grace_period_until, trial_claimed) VALUES (1, 'iFinance Demo Ritel', 'active', ?, ?, 0)",
             [expiresAt, graceUntil]
         );
         const companyId = 1;

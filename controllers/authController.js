@@ -102,48 +102,36 @@ exports.postRegisterTenant = async (req, res) => {
             return res.render('register-tenant', { error: 'Email sudah terdaftar di sistem. Harap gunakan email lain.' });
         }
 
-        // 2. Ambil durasi uji coba default dari saas_settings
-        const [settingsRows] = await db.query('SELECT trial_days_default FROM saas_settings LIMIT 1');
-        let trialDays = settingsRows.length > 0 ? settingsRows[0].trial_days_default : 30;
-
-        // 3. Jika ada promo_code, periksa bonus hari trial-nya
-        let trialExtensionDays = 0;
-        if (promo_code && promo_code.trim().length > 0) {
-            const [promoRows] = await db.query(
-                'SELECT trial_extension_days FROM promo_codes WHERE code = ? AND is_active = 1 AND (expires_at IS NULL OR expires_at > NOW())',
-                [promo_code.trim()]
-            );
-            if (promoRows.length > 0) {
-                trialExtensionDays = promoRows[0].trial_extension_days;
-            }
-        }
-
-        const totalTrialDays = trialDays + trialExtensionDays;
-
-        // 4. Hitung masa berlaku trial & grace period
-        const trialExpires = new Date();
-        trialExpires.setDate(trialExpires.getDate() + totalTrialDays);
-        
-        const gracePeriod = new Date(trialExpires);
-        gracePeriod.setDate(gracePeriod.getDate() + 3); // 3 hari grace period
-
+        // 2. Buat perusahaan dengan status 'pending_payment'
         const [compResult] = await db.query(
-            "INSERT INTO companies (name, sub_status, sub_expires_at, grace_period_until) VALUES (?, 'active', ?, ?)",
-            [company_name.trim(), trialExpires, gracePeriod]
+            "INSERT INTO companies (name, sub_status, sub_expires_at, grace_period_until, trial_claimed) VALUES (?, 'pending_payment', NULL, NULL, 0)",
+            [company_name.trim()]
         );
         const companyId = compResult.insertId;
 
-        // 5. Enkripsi Password & Buat User Owner
+        // 3. Enkripsi Password & Buat User Owner
         const salt = await bcrypt.genSalt(10);
         const hashedPassword = await bcrypt.hash(password, salt);
 
-        await db.query(
+        const [userResult] = await db.query(
             "INSERT INTO users (company_id, name, email, password, role, branch_id) VALUES (?, ?, ?, ?, 'owner', NULL)",
             [companyId, owner_name.trim(), email.trim().toLowerCase(), hashedPassword]
         );
+        const userId = userResult.insertId;
 
-        // 6. Sukses, redirect ke login
-        res.render('login', { error: `Registrasi toko sukses! Silakan login untuk memulai Uji Coba Gratis ${totalTrialDays} Hari Anda.` });
+        // 4. Set session untuk log in langsung
+        req.session.userId = userId;
+        req.session.userName = owner_name.trim();
+        req.session.userRole = 'owner';
+        req.session.branchId = null;
+        req.session.companyId = companyId;
+        req.session.showWelcome = true;
+        if (promo_code) {
+            req.session.promoCode = promo_code.trim().toUpperCase();
+        }
+
+        // 5. Redirect ke halaman pemilihan paket
+        res.redirect('/select-plan');
     } catch (error) {
         console.error('[postRegisterTenant Error]', error.message);
         res.render('register-tenant', { error: 'Terjadi kesalahan internal saat mendaftarkan toko Anda: ' + error.message });

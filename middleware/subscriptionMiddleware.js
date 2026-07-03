@@ -1,15 +1,17 @@
 const db = require('../config/db');
 
 module.exports = async (req, res, next) => {
-    // 1. Bypass untuk tamu, rute billing/invoice upload, lockscreen, dan auth rute
+    // 1. Bypass untuk tamu, rute billing/invoice upload, select-plan, check-promo, dan auth
     const path = req.path;
     if (!req.session || !req.session.userId) return next();
     if (req.session.userRole === 'super_admin') return next();
 
-    // Rute yang diperbolehkan meskipun langganan mati (agar owner bisa melakukan pembayaran dan upload bukti transfer)
     const allowedPaths = [
+        '/select-plan',
+        '/billing/select-trial',
         '/finance/billing', 
         '/finance/billing/pay', 
+        '/auth/check-promo',
         '/auth/logout', 
         '/welcome',
         '/lockscreen'
@@ -39,7 +41,12 @@ module.exports = async (req, res, next) => {
             });
         }
 
-        // 3. Cek Kedaluwarsa
+        // 3. Cek status pending_payment (baru daftar dan belum pilih plan/masih proses transfer)
+        if (company.sub_status === 'pending_payment') {
+            return res.redirect('/select-plan');
+        }
+
+        // 4. Cek Kedaluwarsa
         if (company.sub_expires_at && new Date(company.sub_expires_at) < now) {
             // Cek apakah masih dalam masa tenggang (Grace Period)
             if (company.grace_period_until && new Date(company.grace_period_until) > now) {
@@ -49,13 +56,8 @@ module.exports = async (req, res, next) => {
                 res.locals.graceDaysLeft = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
                 return next();
             } else {
-                // Lewat masa tenggang, kunci total!
-                return res.render('lockscreen', { 
-                    reason: 'expired', 
-                    companyName: company.name,
-                    expiresAt: new Date(company.sub_expires_at).toLocaleDateString('id-ID'),
-                    user: { name: req.session.userName, role: req.session.userRole } 
-                });
+                // Lewat masa tenggang, paksa ke pemilihan paket pembayaran untuk membuka ruko
+                return res.redirect('/select-plan');
             }
         }
 
