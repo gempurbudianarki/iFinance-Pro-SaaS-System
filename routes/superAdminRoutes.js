@@ -12,5 +12,8 @@ router.post('/super-admin/companies/suspend', isAuthenticated, hasRole(['super_a
 router.post('/super-admin/companies/unsuspend', isAuthenticated, hasRole(['super_admin']), superAdminController.postUnsuspendCompany);
 router.post('/super-admin/invoices/approve', isAuthenticated, hasRole(['super_admin']), superAdminController.postApproveInvoice);
 router.post('/super-admin/invoices/reject', isAuthenticated, hasRole(['super_admin']), superAdminController.postRejectInvoice);
+router.post('/super-admin/settings/update', isAuthenticated, hasRole(['super_admin']), superAdminController.postUpdateSettings);
+router.post('/super-admin/promos/add', isAuthenticated, hasRole(['super_admin']), superAdminController.postAddPromo);
+router.post('/super-admin/promos/toggle', isAuthenticated, hasRole(['super_admin']), superAdminController.postTogglePromo);
 
 module.exports = router;

@@ -193,3 +193,24 @@ CREATE TABLE IF NOT EXISTS audit_logs (
     FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE CASCADE,
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 15. Tabel Konfigurasi SaaS Global
+CREATE TABLE IF NOT EXISTS saas_settings (
+    id INT PRIMARY KEY DEFAULT 1,
+    trial_days_default INT NOT NULL DEFAULT 30,
+    price_per_month DECIMAL(15,2) NOT NULL DEFAULT 250000.00,
+    bank_account_info TEXT NOT NULL,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 16. Tabel Kode Voucher / Promo
+CREATE TABLE IF NOT EXISTS promo_codes (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    code VARCHAR(50) NOT NULL UNIQUE,
+    discount_percent INT NOT NULL DEFAULT 0 COMMENT 'Persentase potongan (0-100)',
+    discount_amount DECIMAL(15,2) NOT NULL DEFAULT 0.00 COMMENT 'Nominal potongan flat',
+    trial_extension_days INT NOT NULL DEFAULT 0 COMMENT 'Bonus hari trial',
+    is_active TINYINT(1) NOT NULL DEFAULT 1 COMMENT '1 = Aktif, 0 = Nonaktif',
+    expires_at TIMESTAMP NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

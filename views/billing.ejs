@@ -50,27 +50,44 @@
                 <!-- Package Option -->
                 <div>
                     <label class="block text-slate-500 font-bold mb-1.5 pl-1.5 uppercase tracking-wider text-[10px]">Pilih Paket Lisensi</label>
+                    <% 
+                      const basePrice = parseFloat(saasSettings.price_per_month);
+                      const price1 = basePrice;
+                      const price6 = Math.round(basePrice * 6 * 0.9); // 10% discount
+                      const price12 = Math.round(basePrice * 12 * 0.83); // 17% discount
+                    %>
                     <select name="billing_period" id="packageSelect" onchange="updateAmount()" required class="w-full p-3.5 clay-input cursor-pointer">
-                        <option value="1" data-price="250000">1 Bulan - Rp 250.000</option>
-                        <option value="6" data-price="1350000">6 Bulan - Rp 1.350.000 (Hemat 10%)</option>
-                        <option value="12" data-price="2500000">12 Bulan - Rp 2.500.000 (Hemat 17%)</option>
+                        <option value="1" data-price="<%= price1 %>">1 Bulan - Rp <%= price1.toLocaleString('id-ID') %></option>
+                        <option value="6" data-price="<%= price6 %>">6 Bulan - Rp <%= price6.toLocaleString('id-ID') %> (Hemat 10%)</option>
+                        <option value="12" data-price="<%= price12 %>">12 Bulan - Rp <%= price12.toLocaleString('id-ID') %> (Hemat 17%)</option>
                     </select>
                 </div>
 
                 <!-- Price view (readonly) -->
                 <div>
                     <label class="block text-slate-500 font-bold mb-1.5 pl-1.5 uppercase tracking-wider text-[10px]">Nominal Transfer</label>
-                    <input type="text" id="amountDisplay" readonly value="Rp 250.000" class="w-full p-3.5 clay-input bg-slate-50 text-slate-500 font-extrabold cursor-not-allowed">
-                    <input type="hidden" name="amount" id="amountVal" value="250000">
+                    <input type="text" id="amountDisplay" readonly value="Rp <%= price1.toLocaleString('id-ID') %>" class="w-full p-3.5 clay-input bg-slate-50 text-slate-500 font-extrabold cursor-not-allowed">
+                    <input type="hidden" name="amount" id="amountVal" value="<%= price1 %>">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Promo Code -->
+                <div>
+                    <label class="block text-slate-500 font-bold mb-1.5 pl-1.5 uppercase tracking-wider text-[10px]">Kode Voucher / Promo (Opsional)</label>
+                    <div class="flex gap-2">
+                        <input type="text" name="promo_code" id="promoCodeInput" placeholder="Contoh: HEMAT50K" class="flex-grow p-3.5 clay-input uppercase text-xs">
+                        <button type="button" onclick="applyBillingVoucher()" class="px-5 py-3 bg-slate-800 hover:bg-slate-700 text-white rounded-xl border border-slate-700 text-[10px] font-bold font-outfit uppercase transition">Terapkan</button>
+                    </div>
+                    <p id="promoFeedback" class="text-[10px] mt-1.5 pl-1.5 hidden"></p>
                 </div>
             </div>
 
             <!-- Transfer bank details info banner -->
             <div class="bg-indigo-50 border border-indigo-100 p-4 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs leading-none">
                 <div>
-                    <p class="text-[9px] text-slate-400 font-bold uppercase tracking-wider">Rekening BCA Transfer</p>
-                    <p class="font-extrabold text-slate-700 text-sm font-outfit mt-1">8837-2911-3006</p>
-                    <p class="text-[10px] text-slate-500 mt-0.5">a/n PT iFinance Solusindo</p>
+                    <p class="text-[9px] text-slate-400 font-bold uppercase tracking-wider">Rekening Transfer Langganan</p>
+                    <p class="font-extrabold text-slate-700 text-sm font-outfit mt-1"><%= saasSettings.bank_account_info %></p>
                 </div>
                 <div class="text-left md:text-right">
                     <p class="text-[9px] text-slate-400 font-bold uppercase tracking-wider">Paket Ritel</p>
@@ -139,13 +156,72 @@
 </div>
 
 <script>
+    let activeDiscountPercent = 0;
+    let activeDiscountAmount = 0;
+
     function updateAmount() {
         const select = document.getElementById('packageSelect');
-        const option = select.options[select.selectedIndex];
-        const price = parseFloat(option.getAttribute('data-price'));
+        const selectedOpt = select.options[select.selectedIndex];
+        const basePrice = parseFloat(selectedOpt.getAttribute('data-price'));
         
-        document.getElementById('amountDisplay').value = 'Rp ' + price.toLocaleString('id-ID');
-        document.getElementById('amountVal').value = price;
+        let finalPrice = basePrice;
+        if (activeDiscountPercent > 0) {
+            finalPrice = basePrice - (basePrice * (activeDiscountPercent / 100));
+        } else if (activeDiscountAmount > 0) {
+            finalPrice = Math.max(0, basePrice - activeDiscountAmount);
+        }
+
+        document.getElementById('amountDisplay').value = 'Rp ' + finalPrice.toLocaleString('id-ID');
+        document.getElementById('amountVal').value = finalPrice;
+    }
+
+    async function applyBillingVoucher() {
+        const input = document.getElementById('promoCodeInput');
+        const feedback = document.getElementById('promoFeedback');
+        const code = input.value.trim();
+
+        if (!code) {
+            activeDiscountPercent = 0;
+            activeDiscountAmount = 0;
+            feedback.className = 'text-[10px] text-rose-500 mt-1 pl-1.5';
+            feedback.innerText = 'Harap isi kode voucher.';
+            feedback.classList.remove('hidden');
+            updateAmount();
+            return;
+        }
+
+        try {
+            const response = await fetch(`/auth/check-promo?code=${encodeURIComponent(code)}`);
+            const data = await response.json();
+            if (data.valid) {
+                activeDiscountPercent = data.discount_percent;
+                activeDiscountAmount = data.discount_amount;
+                feedback.className = 'text-[10px] text-emerald-600 font-bold mt-1 pl-1.5';
+                if (data.discount_percent > 0) {
+                    feedback.innerText = `Kupon Berhasil! Diskon ${data.discount_percent}% diterapkan.`;
+                } else if (data.discount_amount > 0) {
+                    feedback.innerText = `Kupon Berhasil! Potongan harga Rp ${data.discount_amount.toLocaleString('id-ID')} diterapkan.`;
+                } else {
+                    feedback.innerText = 'Kupon Aktif! Tidak ada diskon tagihan (Voucher khusus uji coba pendaftaran).';
+                    activeDiscountPercent = 0;
+                    activeDiscountAmount = 0;
+                }
+                feedback.classList.remove('hidden');
+            } else {
+                activeDiscountPercent = 0;
+                activeDiscountAmount = 0;
+                feedback.className = 'text-[10px] text-rose-500 mt-1 pl-1.5';
+                feedback.innerText = data.message;
+                feedback.classList.remove('hidden');
+            }
+        } catch (error) {
+            activeDiscountPercent = 0;
+            activeDiscountAmount = 0;
+            feedback.className = 'text-[10px] text-rose-500 mt-1 pl-1.5';
+            feedback.innerText = 'Gagal memvalidasi kupon.';
+            feedback.classList.remove('hidden');
+        }
+        updateAmount();
     }
 </script>
 

@@ -48,9 +48,14 @@ exports.getBillingPage = async (req, res) => {
         // Ambil histori invoice
         const [invRows] = await db.query('SELECT * FROM invoices WHERE company_id = ? ORDER BY created_at DESC', [companyId]);
 
+        // Ambil konfigurasi global SaaS
+        const [settingsRows] = await db.query('SELECT price_per_month, bank_account_info FROM saas_settings LIMIT 1');
+        const saasSettings = settingsRows.length > 0 ? settingsRows[0] : { price_per_month: 250000.00, bank_account_info: 'BCA 8837-2911-3006 a/n PT iFinance Solusindo' };
+
         res.render('billing', {
             company: compRows[0],
             invoices: invRows,
+            saasSettings,
             user: { name: req.session.userName, role: req.session.userRole, branchId: req.session.branchId }
         });
     } catch (error) {
@@ -61,17 +66,41 @@ exports.getBillingPage = async (req, res) => {
 exports.postPay = async (req, res) => {
     try {
         const companyId = req.session.companyId;
-        const { billing_period, amount } = req.body;
+        const { billing_period, promo_code } = req.body;
         
         const paymentProof = req.file ? req.file.filename : null;
         if (!paymentProof) {
             return res.status(400).send('Bukti pembayaran wajib diunggah.');
         }
 
-        // Simpan invoice pending ke database
+        // Ambil harga langganan bulanan dasar dari saas_settings
+        const [settingsRows] = await db.query('SELECT price_per_month FROM saas_settings LIMIT 1');
+        const pricePerMonth = settingsRows.length > 0 ? parseFloat(settingsRows[0].price_per_month) : 250000.00;
+
+        const periodMonths = parseInt(billing_period) || 1;
+        const baseAmount = pricePerMonth * periodMonths;
+        let finalAmount = baseAmount;
+
+        // Validasi voucher jika dikirimkan oleh pengguna
+        if (promo_code && promo_code.trim().length > 0) {
+            const [promoRows] = await db.query(
+                'SELECT * FROM promo_codes WHERE code = ? AND is_active = 1 AND (expires_at IS NULL OR expires_at > NOW())',
+                [promo_code.trim()]
+            );
+            if (promoRows.length > 0) {
+                const promo = promoRows[0];
+                if (promo.discount_percent > 0) {
+                    finalAmount = baseAmount - (baseAmount * (promo.discount_percent / 100));
+                } else if (promo.discount_amount > 0) {
+                    finalAmount = Math.max(0, baseAmount - parseFloat(promo.discount_amount));
+                }
+            }
+        }
+
+        // Simpan invoice pending ke database dengan finalAmount hasil kalkulasi backend
         await db.query(
             'INSERT INTO invoices (company_id, amount, billing_period, payment_proof, status) VALUES (?, ?, ?, ?, ?)',
-            [companyId, amount, billing_period, paymentProof, 'pending']
+            [companyId, finalAmount, periodMonths, paymentProof, 'pending']
         );
 
         res.redirect('/finance/billing');

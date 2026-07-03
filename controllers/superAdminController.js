@@ -31,11 +31,20 @@ exports.getDashboard = async (req, res) => {
             ORDER BY i.created_at ASC
         `);
 
+        // 5. Ambil Pengaturan SaaS Global
+        const [settingsRows] = await db.query("SELECT * FROM saas_settings WHERE id = 1");
+        const saasSettings = settingsRows.length > 0 ? settingsRows[0] : { trial_days_default: 30, price_per_month: 250000.00, bank_account_info: 'BCA 8837-2911-3006 a/n PT iFinance Solusindo' };
+
+        // 6. Ambil Semua Kode Promo
+        const [promoCodes] = await db.query("SELECT * FROM promo_codes ORDER BY created_at DESC");
+
         res.render('super-admin/dashboard', {
             revenue,
             companiesCount,
             pendingInvoicesCount,
-            pendingInvoices
+            pendingInvoices,
+            saasSettings,
+            promoCodes
         });
     } catch (error) {
         res.status(500).send('Gagal memuat dasbor Super Admin: ' + error.message);
@@ -185,5 +194,42 @@ exports.postRejectInvoice = async (req, res) => {
         res.redirect('/super-admin/dashboard');
     } catch (error) {
         res.status(500).send('Gagal menolak bukti transfer: ' + error.message);
+    }
+};
+
+exports.postUpdateSettings = async (req, res) => {
+    try {
+        const { trial_days_default, price_per_month, bank_account_info } = req.body;
+        await db.query(
+            'UPDATE saas_settings SET trial_days_default = ?, price_per_month = ?, bank_account_info = ? WHERE id = 1',
+            [trial_days_default, price_per_month, bank_account_info]
+        );
+        res.redirect('/super-admin/dashboard');
+    } catch (error) {
+        res.status(500).send('Gagal memperbarui konfigurasi global: ' + error.message);
+    }
+};
+
+exports.postAddPromo = async (req, res) => {
+    try {
+        const { code, discount_percent, discount_amount, trial_extension_days, expires_at } = req.body;
+        const expDate = expires_at ? new Date(expires_at) : null;
+        await db.query(
+            'INSERT INTO promo_codes (code, discount_percent, discount_amount, trial_extension_days, expires_at, is_active) VALUES (?, ?, ?, ?, ?, 1)',
+            [code.trim().toUpperCase(), discount_percent || 0, discount_amount || 0.00, trial_extension_days || 0, expDate]
+        );
+        res.redirect('/super-admin/dashboard');
+    } catch (error) {
+        res.status(500).send('Gagal membuat kode voucher: ' + error.message);
+    }
+};
+
+exports.postTogglePromo = async (req, res) => {
+    try {
+        const { id, is_active } = req.body;
+        await db.query('UPDATE promo_codes SET is_active = ? WHERE id = ?', [parseInt(is_active) === 1 ? 1 : 0, id]);
+        res.redirect('/super-admin/dashboard');
+    } catch (error) {
+        res.status(500).send('Gagal mengubah status keaktifan voucher: ' + error.message);
     }
 };

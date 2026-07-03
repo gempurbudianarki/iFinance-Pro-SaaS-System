@@ -94,7 +94,7 @@ exports.getRegisterTenant = (req, res) => {
 // POST /auth/register-tenant - Proses registrasi tenant baru
 exports.postRegisterTenant = async (req, res) => {
     try {
-        const { company_name, owner_name, email, password } = req.body;
+        const { company_name, owner_name, email, password, promo_code } = req.body;
 
         // 1. Cek keunikan email secara global
         const [existingUser] = await db.query('SELECT id FROM users WHERE email = ?', [email.trim().toLowerCase()]);
@@ -102,9 +102,27 @@ exports.postRegisterTenant = async (req, res) => {
             return res.render('register-tenant', { error: 'Email sudah terdaftar di sistem. Harap gunakan email lain.' });
         }
 
-        // 2. Buat perusahaan dengan Free Trial 14 hari + 3 hari grace period
+        // 2. Ambil durasi uji coba default dari saas_settings
+        const [settingsRows] = await db.query('SELECT trial_days_default FROM saas_settings LIMIT 1');
+        let trialDays = settingsRows.length > 0 ? settingsRows[0].trial_days_default : 30;
+
+        // 3. Jika ada promo_code, periksa bonus hari trial-nya
+        let trialExtensionDays = 0;
+        if (promo_code && promo_code.trim().length > 0) {
+            const [promoRows] = await db.query(
+                'SELECT trial_extension_days FROM promo_codes WHERE code = ? AND is_active = 1 AND (expires_at IS NULL OR expires_at > NOW())',
+                [promo_code.trim()]
+            );
+            if (promoRows.length > 0) {
+                trialExtensionDays = promoRows[0].trial_extension_days;
+            }
+        }
+
+        const totalTrialDays = trialDays + trialExtensionDays;
+
+        // 4. Hitung masa berlaku trial & grace period
         const trialExpires = new Date();
-        trialExpires.setDate(trialExpires.getDate() + 14); // 14 hari free trial
+        trialExpires.setDate(trialExpires.getDate() + totalTrialDays);
         
         const gracePeriod = new Date(trialExpires);
         gracePeriod.setDate(gracePeriod.getDate() + 3); // 3 hari grace period
@@ -115,7 +133,7 @@ exports.postRegisterTenant = async (req, res) => {
         );
         const companyId = compResult.insertId;
 
-        // 3. Enkripsi Password & Buat User Owner
+        // 5. Enkripsi Password & Buat User Owner
         const salt = await bcrypt.genSalt(10);
         const hashedPassword = await bcrypt.hash(password, salt);
 
@@ -124,10 +142,41 @@ exports.postRegisterTenant = async (req, res) => {
             [companyId, owner_name.trim(), email.trim().toLowerCase(), hashedPassword]
         );
 
-        // 4. Sukses, redirect ke login
-        res.render('login', { error: 'Registrasi toko sukses! Silakan login untuk memulai Uji Coba Gratis 14 Hari Anda.' });
+        // 6. Sukses, redirect ke login
+        res.render('login', { error: `Registrasi toko sukses! Silakan login untuk memulai Uji Coba Gratis ${totalTrialDays} Hari Anda.` });
     } catch (error) {
         console.error('[postRegisterTenant Error]', error.message);
         res.render('register-tenant', { error: 'Terjadi kesalahan internal saat mendaftarkan toko Anda: ' + error.message });
+    }
+};
+
+// GET /auth/check-promo - Memvalidasi voucher/kupon secara asinkron
+exports.checkPromo = async (req, res) => {
+    try {
+        const { code } = req.query;
+        if (!code) {
+            return res.json({ valid: false, message: 'Kode kupon kosong.' });
+        }
+
+        const [rows] = await db.query(
+            'SELECT * FROM promo_codes WHERE code = ? AND is_active = 1 AND (expires_at IS NULL OR expires_at > NOW())',
+            [code.trim()]
+        );
+
+        if (rows.length === 0) {
+            return res.json({ valid: false, message: 'Kode kupon tidak aktif atau salah.' });
+        }
+
+        const promo = rows[0];
+        return res.json({
+            valid: true,
+            code: promo.code,
+            discount_percent: promo.discount_percent,
+            discount_amount: parseFloat(promo.discount_amount),
+            trial_extension_days: promo.trial_extension_days
+        });
+    } catch (error) {
+        console.error('[checkPromo Error]', error.message);
+        res.status(500).json({ valid: false, message: 'Terjadi kesalahan sistem: ' + error.message });
     }
 };

@@ -11,6 +11,8 @@ async function seedSaaS() {
         await db.query('SET FOREIGN_KEY_CHECKS = 0');
         await db.query(`
             DROP TABLE IF EXISTS 
+                saas_settings,
+                promo_codes,
                 audit_logs, 
                 product_items, 
                 expenses, 
@@ -45,7 +47,25 @@ async function seedSaaS() {
         await db.query('SET FOREIGN_KEY_CHECKS = 1');
         console.log('Reset dan pembuatan seluruh tabel sukses.');
 
-        // 2. Buat Perusahaan Demo Utama (company_id = 1)
+        // 2. Seeding SaaS Settings Global
+        console.log('Menanamkan konfigurasi SaaS default...');
+        await db.query(
+            "INSERT INTO saas_settings (id, trial_days_default, price_per_month, bank_account_info) VALUES (1, 30, 250000.00, 'Bank BCA: 8837-2911-3006 a/n PT iFinance Solusindo')"
+        );
+
+        // 3. Seeding Kode Promo/Voucher Awal
+        console.log('Menanamkan kode voucher promo default...');
+        await db.query(
+            "INSERT INTO promo_codes (code, discount_percent, discount_amount, trial_extension_days, is_active) VALUES ('TRIAL60', 0, 0, 30, 1)"
+        );
+        await db.query(
+            "INSERT INTO promo_codes (code, discount_percent, discount_amount, trial_extension_days, is_active) VALUES ('PROMO50', 50, 0, 0, 1)"
+        );
+        await db.query(
+            "INSERT INTO promo_codes (code, discount_percent, discount_amount, trial_extension_days, is_active) VALUES ('HEMAT50K', 0, 50000.00, 0, 1)"
+        );
+
+        // 4. Buat Perusahaan Demo Utama (company_id = 1)
         console.log('Membuat perusahaan penyewa pertama (Demo Company)...');
         const expiresAt = new Date();
         expiresAt.setFullYear(expiresAt.getFullYear() + 1); // Aktif 1 tahun
@@ -58,21 +78,21 @@ async function seedSaaS() {
         );
         const companyId = 1;
 
-        // 3. Enkripsi Password
+        // 5. Enkripsi Password
         const salt = await bcrypt.genSalt(10);
         const passSuper = await bcrypt.hash('super123', salt);
         const passOwner = await bcrypt.hash('owner123', salt);
         const passManager = await bcrypt.hash('manager123', salt);
         const passKasir = await bcrypt.hash('kasir123', salt);
 
-        // 4. Buat Akun Super Admin
+        // 6. Buat Akun Super Admin
         console.log('Mendaftarkan akun Super Admin platform...');
         await db.query(
             "INSERT INTO users (name, email, password, role, company_id, branch_id) VALUES ('Super Admin iFinance', 'super@ifinance.com', ?, 'super_admin', NULL, NULL)",
             [passSuper]
         );
 
-        // 5. Buat Klien Demo Perusahaan (Owner, Manager, Kasir, Cabang, dll)
+        // 7. Buat Klien Demo Perusahaan (Owner, Manager, Kasir, Cabang, dll)
         console.log('Membuat data cabang dan lisensi ruko perusahaan...');
         const [branch1] = await db.query("INSERT INTO branches (company_id, name, location, address) VALUES (?, 'iFinance Store - Banda Aceh', 'Banda Aceh', 'Jl. T. Nyak Arief No. 45, Banda Aceh')", [companyId]);
         const [branch2] = await db.query("INSERT INTO branches (company_id, name, location, address) VALUES (?, 'iFinance Store - Medan', 'Medan', 'Jl. Putri Hijau No. 10, Medan')", [companyId]);
