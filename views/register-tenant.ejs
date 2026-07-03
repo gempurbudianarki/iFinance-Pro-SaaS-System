@@ -4,88 +4,122 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Pendaftaran Toko Ritel — iFinance SaaS</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts Outfit & Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        outfit: ['Outfit', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
     <style>
         body {
-            font-family: 'Plus Jakarta Sans', sans-serif;
-            background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 50%, #f1f5f9 100%);
+            background-color: #f0f2f5;
+            color: #1e293b;
         }
-        .font-outfit {
-            font-family: 'Outfit', sans-serif;
-        }
+        
+        /* Claymorphism Card (Soft 3D White) */
         .clay-card {
-            background: rgba(255, 255, 255, 0.85);
-            backdrop-filter: blur(20px);
+            background: #ffffff;
+            border-radius: 32px;
             border: 3px solid #ffffff;
             box-shadow: 
-                0 25px 50px rgba(165, 180, 203, 0.25),
-                inset 0 3px 6px rgba(255, 255, 255, 1),
-                inset 0 -3px 6px rgba(0, 0, 0, 0.02);
+                12px 12px 24px rgba(165, 180, 203, 0.25), 
+                -12px -12px 24px rgba(255, 255, 255, 0.8),
+                inset -6px -6px 12px rgba(165, 180, 203, 0.15),
+                inset 6px 6px 12px rgba(255, 255, 255, 0.9);
+            transition: all 0.2s ease-in-out;
         }
+        
+        /* Clay inputs */
         .clay-input {
             background: #f8fafc;
-            border: 2px solid #e2e8f0;
+            border: 3px solid #f1f5f9;
+            border-radius: 18px;
             color: #1e293b;
             box-shadow: 
-                inset 2px 2px 4px rgba(165, 180, 203, 0.15),
-                inset -2px -2px 4px rgba(255, 255, 255, 0.8);
-            transition: all 0.2s ease;
+                inset 2px 2px 5px rgba(165, 180, 203, 0.2), 
+                inset -2px -2px 5px rgba(255, 255, 255, 0.9);
+            transition: all 0.2s;
         }
         .clay-input:focus {
-            background: #ffffff;
-            border-color: #6366f1;
             outline: none;
-            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+            border-color: #cbd5e1;
+            background: #ffffff;
         }
-        .clay-btn-indigo {
-            background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
-            border: 2.5px solid #ffffff;
+
+        .clay-btn {
+            border-radius: 18px;
+            border: 3px solid #ffffff;
+            font-weight: 800;
+            transition: all 0.2s ease-out;
+            cursor: pointer;
+        }
+        .clay-btn:active {
+            transform: scale(0.97);
+        }
+
+        .clay-blue {
+            background: #e0f2fe;
+            border-color: #f0f9ff;
+            color: #0369a1;
             box-shadow: 
-                0 10px 20px rgba(99, 102, 241, 0.25),
-                inset 0 2px 4px rgba(255, 255, 255, 0.35);
+                6px 6px 12px rgba(14, 165, 233, 0.15),
+                -6px -6px 12px rgba(255, 255, 255, 0.7),
+                inset -4px -4px 8px rgba(14, 165, 233, 0.2),
+                inset 4px 4px 8px rgba(255, 255, 255, 0.9);
         }
+        .clay-blue:hover {
+            background: #bae6fd;
+        }
+
+        .clay-rose {
+            background: #ffe4e6;
+            border: 3px solid #fff1f2;
+            color: #be123c;
+            box-shadow: 
+                6px 6px 12px rgba(244, 63, 94, 0.15),
+                -6px -6px 12px rgba(255, 255, 255, 0.7),
+                inset -4px -4px 8px rgba(244, 63, 94, 0.2),
+                inset 4px 4px 8px rgba(255, 255, 255, 0.9);
+        }
+
         .clay-btn-check {
             background: #ffffff;
-            border: 2px solid #e2e8f0;
-            color: #4f46e5;
+            border: 3px solid #f1f5f9;
+            color: #0369a1;
             box-shadow: 
-                0 4px 10px rgba(165, 180, 203, 0.1),
+                4px 4px 10px rgba(165, 180, 203, 0.15),
                 inset 0 2px 4px rgba(255, 255, 255, 1);
         }
         .clay-btn-check:hover {
             background: #f8fafc;
             border-color: #cbd5e1;
         }
-        .clay-rose {
-            background: #ffe4e6;
-            border: 2px solid #ffe4e6;
-            color: #be123c;
-            box-shadow: 
-                0 8px 16px rgba(244, 63, 94, 0.1),
-                inset 0 2px 4px rgba(255, 255, 255, 0.7);
-        }
     </style>
 </head>
-<body class="min-h-screen flex items-center justify-center p-4 relative overflow-x-hidden">
-    
-    <!-- Background blurred blobs -->
-    <div class="absolute w-[600px] h-[600px] bg-indigo-200/40 rounded-full blur-[120px] -top-40 -left-40 z-0"></div>
-    <div class="absolute w-[600px] h-[600px] bg-sky-200/30 rounded-full blur-[120px] -bottom-40 -right-40 z-0"></div>
-
-    <div class="relative w-full max-w-lg p-6 sm:p-10 clay-card rounded-[32px] z-10 mx-auto">
+<body class="flex items-center justify-center min-h-screen p-4">
+    <!-- Centered Card -->
+    <div class="relative w-full max-w-lg p-6 sm:p-10 clay-card rounded-[32px] mx-auto">
         
         <!-- Header -->
-        <div class="text-center mb-8">
-            <h1 class="text-3xl font-black font-outfit tracking-tight text-slate-800">iFinance<span class="text-indigo-500">Pro</span></h1>
+        <div class="text-center mb-6">
+            <h1 class="text-3xl font-black font-outfit tracking-tight text-slate-800">iFinance<span class="text-sky-500">Pro</span></h1>
             <p class="text-[9px] font-bold text-slate-400 uppercase tracking-widest leading-none mt-1.5">Registrasi Toko / Ruko Baru</p>
         </div>
 
         <!-- Error Alerts -->
         <% if (locals.error) { %>
-            <div class="clay-rose text-[10px] font-bold p-3.5 rounded-2xl text-center mb-6 text-rose-700">
+            <div class="clay-rose text-[10px] font-bold p-3.5 rounded-2xl text-center mb-6">
                 <%= error %>
             </div>
         <% } %>
@@ -96,21 +130,21 @@
             <div>
                 <label class="block text-slate-500 font-bold mb-1.5 pl-1.5 uppercase tracking-wider text-[9px]">Nama Perusahaan / Toko</label>
                 <input type="text" name="company_name" placeholder="Contoh: iBox Store Surabaya" required
-                    class="w-full p-4 rounded-2xl clay-input text-xs">
+                    class="w-full p-4 clay-input text-xs">
             </div>
 
             <!-- Owner Info -->
             <div>
                 <label class="block text-slate-500 font-bold mb-1.5 pl-1.5 uppercase tracking-wider text-[9px]">Nama Owner / Pemilik</label>
                 <input type="text" name="owner_name" placeholder="Contoh: Hendry Wijaya" required
-                    class="w-full p-4 rounded-2xl clay-input text-xs">
+                    class="w-full p-4 clay-input text-xs">
             </div>
 
             <!-- Email & Login -->
             <div>
                 <label class="block text-slate-500 font-bold mb-1.5 pl-1.5 uppercase tracking-wider text-[9px]">Email Owner (Untuk Login)</label>
                 <input type="email" name="email" placeholder="Contoh: owner@store.com" required
-                    class="w-full p-4 rounded-2xl clay-input text-xs">
+                    class="w-full p-4 clay-input text-xs">
             </div>
 
             <!-- Voucher Code -->
@@ -118,9 +152,9 @@
                 <label class="block text-slate-500 font-bold mb-1.5 pl-1.5 uppercase tracking-wider text-[9px]">Kode Voucher / Promo (Opsional)</label>
                 <div class="flex gap-2">
                     <input type="text" name="promo_code" id="promoCodeInput" placeholder="Contoh: TRIAL60"
-                        class="flex-grow p-4 rounded-2xl clay-input text-xs uppercase">
+                        class="flex-grow p-4 clay-input text-xs uppercase">
                     <button type="button" onclick="checkVoucher()" 
-                        class="px-5 py-3.5 clay-btn-check rounded-2xl text-xs font-bold font-outfit uppercase transition active:scale-95">
+                        class="px-5 py-3.5 clay-btn-check font-bold font-outfit uppercase transition active:scale-95 rounded-2xl text-xs">
                         Cek
                     </button>
                 </div>
@@ -132,17 +166,17 @@
                 <div>
                     <label class="block text-slate-500 font-bold mb-1.5 pl-1.5 uppercase tracking-wider text-[9px]">Kata Sandi</label>
                     <input type="password" name="password" placeholder="••••••••" required
-                        class="w-full p-4 rounded-2xl clay-input text-xs">
+                        class="w-full p-4 clay-input text-xs">
                 </div>
                 <div>
                     <label class="block text-slate-500 font-bold mb-1.5 pl-1.5 uppercase tracking-wider text-[9px]">Konfirmasi Sandi</label>
                     <input type="password" name="confirm_password" placeholder="••••••••" required
-                        class="w-full p-4 rounded-2xl clay-input text-xs">
+                        class="w-full p-4 clay-input text-xs">
                 </div>
             </div>
 
             <!-- Submit Button -->
-            <button type="submit" class="w-full py-3.5 clay-btn-indigo text-white text-sm font-extrabold uppercase tracking-wider rounded-2xl transition hover:opacity-95 active:scale-95 mt-4">
+            <button type="submit" class="w-full py-3.5 clay-btn clay-blue text-sm font-extrabold uppercase tracking-wider rounded-2xl transition hover:opacity-95 active:scale-95 mt-4">
                 Daftar Toko & Mulai
             </button>
         </form>
