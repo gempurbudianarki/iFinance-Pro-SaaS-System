@@ -16,4 +16,8 @@ router.post('/super-admin/settings/update', isAuthenticated, hasRole(['super_adm
 router.post('/super-admin/promos/add', isAuthenticated, hasRole(['super_admin']), superAdminController.postAddPromo);
 router.post('/super-admin/promos/toggle', isAuthenticated, hasRole(['super_admin']), superAdminController.postTogglePromo);
 
+// Impersonasi Toko (Login Sebagai Owner)
+router.post('/super-admin/companies/impersonate', isAuthenticated, hasRole(['super_admin']), superAdminController.postImpersonateCompany);
+router.get('/super-admin/impersonate/stop', isAuthenticated, superAdminController.stopImpersonating);
+
 module.exports = router;

@@ -36,7 +36,8 @@ app.use((req, res, next) => {
             name:      req.session.userName,
             role:      req.session.userRole,
             branchId:  req.session.branchId,
-            companyId: req.session.companyId
+            companyId: req.session.companyId,
+            isImpersonating: req.session.isImpersonating || false
         };
     } else {
         res.locals.user = undefined;

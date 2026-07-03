@@ -233,3 +233,57 @@ exports.postTogglePromo = async (req, res) => {
         res.status(500).send('Gagal mengubah status keaktifan voucher: ' + error.message);
     }
 };
+
+exports.postImpersonateCompany = async (req, res) => {
+    try {
+        const { id } = req.body; // Company ID
+
+        // 1. Dapatkan akun owner dari perusahaan ini
+        const [ownerRows] = await db.query("SELECT * FROM users WHERE company_id = ? AND role = 'owner' LIMIT 1", [id]);
+        if (ownerRows.length === 0) {
+            return res.status(404).send('Akun Owner untuk toko ini tidak ditemukan.');
+        }
+
+        const owner = ownerRows[0];
+
+        // 2. Simpan kredensial Super Admin ke session agar bisa kembali
+        req.session.originalSuperAdmin = {
+            userId: req.session.userId,
+            userName: req.session.userName,
+            userRole: req.session.userRole
+        };
+
+        // 3. Ubah session menjadi Owner perusahaan target
+        req.session.userId = owner.id;
+        req.session.userName = owner.name;
+        req.session.userRole = owner.role;
+        req.session.branchId = owner.branch_id;
+        req.session.companyId = owner.company_id;
+        req.session.isImpersonating = true;
+
+        res.redirect('/');
+    } catch (error) {
+        res.status(500).send('Gagal melakukan impersonasi ruko: ' + error.message);
+    }
+};
+
+exports.stopImpersonating = (req, res) => {
+    try {
+        if (req.session.originalSuperAdmin) {
+            // Kembalikan kredensial Super Admin dari session
+            req.session.userId = req.session.originalSuperAdmin.userId;
+            req.session.userName = req.session.originalSuperAdmin.userName;
+            req.session.userRole = req.session.originalSuperAdmin.userRole;
+            req.session.branchId = null;
+            req.session.companyId = null;
+            
+            delete req.session.originalSuperAdmin;
+            delete req.session.isImpersonating;
+
+            return res.redirect('/super-admin/dashboard');
+        }
+        res.redirect('/auth/logout');
+    } catch (error) {
+        res.status(500).send('Gagal menghentikan mode penyamaran: ' + error.message);
+    }
+};

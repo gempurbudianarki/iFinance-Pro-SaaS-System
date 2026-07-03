@@ -3,200 +3,130 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Selamat Datang — iFinance Pro Enterprise</title>
+    <title>iFinance Pro — Platform ERP Ritel Ruko Multi-Tenant</title>
+    <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
-        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-        html, body { width: 100%; height: 100%; overflow: hidden; }
-
         body {
-            font-family: 'Inter', sans-serif;
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            position: relative;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 50%, #f1f5f9 100%);
         }
-
-        /* Background photo - crystal clear */
-        .bg {
-            position: fixed;
-            inset: 0;
-            background-image: url('/baigronweb.jpeg');
-            background-size: cover;
-            background-position: center;
-            z-index: 0;
-        }
-
-        /* Dark overlay - cukup gelap agar teks terbaca */
-        .bg-gradient {
-            position: fixed;
-            inset: 0;
-            background: linear-gradient(
-                160deg,
-                rgba(5, 15, 40, 0.62) 0%,
-                rgba(10, 20, 55, 0.55) 60%,
-                rgba(5, 15, 40, 0.68) 100%
-            );
-            z-index: 1;
-        }
-
-        /* Floating content */
-        .content {
-            position: relative;
-            z-index: 10;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            text-align: center;
-            animation: fadeUp 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
-        }
-
-        @keyframes fadeUp {
-            from { opacity: 0; transform: translateY(28px); }
-            to   { opacity: 1; transform: translateY(0); }
-        }
-
-        /* Logo */
-        .logo {
-            width: 100px;
-            height: 100px;
-            object-fit: contain;
-            margin-bottom: 20px;
-            filter: drop-shadow(0 6px 20px rgba(0,0,0,0.35));
-        }
-
-        /* System name */
-        .sys-name {
+        .font-outfit {
             font-family: 'Outfit', sans-serif;
-            font-size: 54px;
-            font-weight: 900;
-            letter-spacing: -0.03em;
-            color: #ffffff;
-            text-shadow:
-                0 2px 4px rgba(0,0,0,0.4),
-                0 8px 32px rgba(0,0,0,0.25);
-            margin-bottom: 8px;
-            line-height: 1;
         }
-        .sys-name span { color: #93c5fd; }
-
-        .sys-tag {
-            font-family: 'Outfit', sans-serif;
-            font-size: 12px;
-            font-weight: 700;
-            letter-spacing: 0.22em;
-            text-transform: uppercase;
-            color: rgba(255,255,255,0.75);
-            text-shadow: 0 1px 8px rgba(0,0,0,0.4);
-            margin-bottom: 38px;
+        .clay-card {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(20px);
+            border: 3px solid #ffffff;
+            box-shadow: 
+                0 20px 40px rgba(165, 180, 203, 0.2),
+                inset 0 3px 6px rgba(255, 255, 255, 1),
+                inset 0 -3px 6px rgba(0, 0, 0, 0.02);
         }
-
-        /* Pills */
-        .pills {
-            display: flex;
-            gap: 8px;
-            flex-wrap: wrap;
-            justify-content: center;
-            margin-bottom: 42px;
-        }
-
-        .pill {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            padding: 7px 15px;
-            background: rgba(255,255,255,0.12);
-            border: 1.5px solid rgba(255,255,255,0.3);
-            border-radius: 99px;
-            font-size: 11.5px;
-            font-weight: 700;
-            color: #ffffff;
-            text-shadow: 0 1px 4px rgba(0,0,0,0.3);
-            backdrop-filter: blur(8px);
-            -webkit-backdrop-filter: blur(8px);
-        }
-        .pill-dot {
-            width: 7px; height: 7px;
-            border-radius: 50%;
-            flex-shrink: 0;
-        }
-
-        /* CTA Button */
-        .cta-btn {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 10px;
-            padding: 17px 54px;
-            background: rgba(255,255,255,0.96);
-            border: none;
-            border-radius: 18px;
-            color: #1d4ed8;
-            font-family: 'Outfit', sans-serif;
-            font-size: 15px;
-            font-weight: 800;
-            letter-spacing: 0.02em;
-            text-decoration: none;
-            box-shadow: 0 8px 32px rgba(0,0,0,0.25), 0 2px 8px rgba(0,0,0,0.12);
-            transition: all 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
-            cursor: pointer;
-        }
-        .cta-btn:hover {
+        .clay-pill {
             background: #ffffff;
-            transform: translateY(-4px) scale(1.03);
-            box-shadow: 0 18px 48px rgba(0,0,0,0.28);
+            border: 2px solid #ffffff;
+            box-shadow: 
+                4px 4px 10px rgba(165, 180, 203, 0.15),
+                inset 0 1px 3px rgba(255, 255, 255, 1);
         }
-        .cta-btn:active { transform: scale(0.97); }
-
-        /* Copyright */
-        .copyright {
-            position: fixed;
-            bottom: 22px;
-            left: 50%;
-            transform: translateX(-50%);
-            z-index: 10;
-            font-size: 11px;
-            font-weight: 600;
-            color: rgba(255,255,255,0.35);
-            letter-spacing: 0.08em;
-            text-transform: uppercase;
-            white-space: nowrap;
+        .clay-btn-indigo {
+            background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+            border: 2.5px solid #ffffff;
+            box-shadow: 
+                0 10px 20px rgba(99, 102, 241, 0.25),
+                inset 0 2px 4px rgba(255, 255, 255, 0.35);
+        }
+        .clay-btn-slate {
+            background: #ffffff;
+            border: 2.5px solid #ffffff;
+            color: #475569;
+            box-shadow: 
+                0 10px 20px rgba(148, 163, 184, 0.12),
+                inset 0 2px 4px rgba(255, 255, 255, 1),
+                inset 0 -2px 4px rgba(0, 0, 0, 0.01);
         }
     </style>
 </head>
-<body>
+<body class="text-slate-800 min-h-screen flex flex-col justify-between p-4 relative overflow-x-hidden">
 
-    <div class="bg"></div>
-    <div class="bg-gradient"></div>
+    <!-- Ambient Colorful Blobs -->
+    <div class="absolute w-[600px] h-[600px] bg-indigo-200/40 rounded-full blur-[130px] -top-60 -left-60 z-0"></div>
+    <div class="absolute w-[600px] h-[600px] bg-sky-200/30 rounded-full blur-[130px] -bottom-60 -right-60 z-0"></div>
 
-    <div class="content">
+    <!-- Header Navigation -->
+    <header class="w-full max-w-6xl mx-auto flex items-center justify-between py-5 relative z-10">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 bg-indigo-600 rounded-2xl flex items-center justify-center font-extrabold text-white text-base font-outfit shadow-lg shadow-indigo-200/50">
+                iF
+            </div>
+            <div>
+                <h1 class="text-base font-black font-outfit tracking-tight leading-none text-slate-800">iFinance Pro</h1>
+                <span class="text-[9px] font-bold text-indigo-500 uppercase tracking-widest leading-none mt-1 block">ERP SaaS Enterprise</span>
+            </div>
+        </div>
+        <div>
+            <a href="/auth/login" class="text-xs font-bold text-indigo-600 hover:text-indigo-700 transition clay-pill px-5 py-2.5 rounded-2xl">
+                Login Toko
+            </a>
+        </div>
+    </header>
 
-        <img class="logo" src="/logoweb.png" alt="iFinance Pro">
-
-        <h1 class="sys-name">iFinance<span>Pro</span></h1>
-        <p class="sys-tag">Apple Store Enterprise ERP</p>
-
-        <div class="pills">
-            <div class="pill"><div class="pill-dot" style="background:#60a5fa;"></div> Multi-Cabang</div>
-            <div class="pill"><div class="pill-dot" style="background:#34d399;"></div> Laporan Real-time</div>
-            <div class="pill"><div class="pill-dot" style="background:#c084fc;"></div> 3 Level Akses</div>
-            <div class="pill"><div class="pill-dot" style="background:#fbbf24;"></div> Export Excel</div>
+    <!-- Hero Content -->
+    <main class="w-full max-w-4xl mx-auto my-auto py-12 relative z-10 flex flex-col items-center text-center">
+        
+        <!-- Feature Badge -->
+        <div class="clay-pill px-4 py-1.5 rounded-full text-[10px] font-black text-indigo-600 uppercase tracking-widest inline-flex items-center gap-2 mb-6">
+            <span class="w-2.5 h-2.5 rounded-full bg-indigo-500 animate-ping"></span>
+            Sekarang Mendukung Multi-Tenant Ruko
         </div>
 
-        <a href="/auth/login" class="cta-btn">
-            <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"/>
-            </svg>
-            Masuk ke Sistem
-        </a>
+        <!-- Main Heading -->
+        <h2 class="text-4xl sm:text-6xl font-black text-slate-800 tracking-tight font-outfit leading-none mb-6">
+            Kelola Rantai Toko Apple Anda dalam <span class="bg-gradient-to-r from-indigo-500 to-indigo-600 bg-clip-text text-transparent">Satu Sistem</span>
+        </h2>
 
-    </div>
+        <!-- Description -->
+        <p class="text-sm sm:text-base text-slate-500 max-w-2xl leading-relaxed mb-10 font-medium">
+            iFinance Pro membantu pemilik ruko mengelola puluhan cabang, stok seri IMEI iPhone, transaksi POS kasir karyawan, perhitungan komisi, dan audit log finansial secara real-time.
+        </p>
 
-    <p class="copyright">© 2026 iFinance Pro Enterprise</p>
+        <!-- CTAs -->
+        <div class="flex flex-col sm:flex-row gap-4 mb-12 w-full justify-center">
+            <a href="/auth/register-tenant" class="px-8 py-4 clay-btn-indigo text-white text-xs uppercase tracking-wider font-extrabold rounded-2xl transition hover:opacity-95 active:scale-95 text-center flex items-center justify-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" /></svg>
+                Daftar Toko Baru (Trial 30 Hari)
+            </a>
+            <a href="/auth/login" class="px-8 py-4 clay-btn-slate text-xs uppercase tracking-wider font-extrabold rounded-2xl transition hover:bg-slate-50 active:scale-95 text-center flex items-center justify-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4.5 w-4.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M11 16l-4-4m0 0l4-4m-4 4h14" /></svg>
+                Masuk ke Sistem ERP
+            </a>
+        </div>
+
+        <!-- Small Showcase metrics -->
+        <div class="grid grid-cols-3 gap-4 w-full max-w-2xl mt-4">
+            <div class="clay-card rounded-3xl p-5 text-center">
+                <p class="text-xl sm:text-2xl font-black text-indigo-600 font-outfit">200+</p>
+                <p class="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-1">Cabang Aktif</p>
+            </div>
+            <div class="clay-card rounded-3xl p-5 text-center">
+                <p class="text-xl sm:text-2xl font-black text-emerald-600 font-outfit">Rp 10M+</p>
+                <p class="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-1">Total Transaksi</p>
+            </div>
+            <div class="clay-card rounded-3xl p-5 text-center">
+                <p class="text-xl sm:text-2xl font-black text-slate-700 font-outfit">Real-Time</p>
+                <p class="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-1">Audit Keamanan</p>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="w-full text-center py-6 border-t border-slate-200/60 text-slate-400 text-xs mt-8 relative z-10">
+        <p>&copy; 2026 PT iFinance Solusindo. Hak Cipta Dilindungi.</p>
+    </footer>
 
 </body>
 </html>
