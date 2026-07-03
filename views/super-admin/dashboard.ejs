@@ -1,95 +1,5 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dasbor Super Admin — iFinance Pro SaaS</title>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <script src="https://cdn.tailwindcss.com"></script>
-    <style>
-        body {
-            font-family: 'Plus Jakarta Sans', sans-serif;
-            background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 50%, #f1f5f9 100%);
-        }
-        .font-outfit {
-            font-family: 'Outfit', sans-serif;
-        }
-        .clay-card {
-            background: rgba(255, 255, 255, 0.85);
-            backdrop-filter: blur(20px);
-            border: 3px solid #ffffff;
-            box-shadow: 
-                0 20px 40px rgba(165, 180, 203, 0.15),
-                inset 0 3px 6px rgba(255, 255, 255, 1),
-                inset 0 -3px 6px rgba(0, 0, 0, 0.02);
-        }
-        .clay-input {
-            background: #f8fafc;
-            border: 2px solid #e2e8f0;
-            color: #1e293b;
-            box-shadow: 
-                inset 2px 2px 4px rgba(165, 180, 203, 0.15),
-                inset -2px -2px 4px rgba(255, 255, 255, 0.8);
-            transition: all 0.2s ease;
-        }
-        .clay-input:focus {
-            background: #ffffff;
-            border-color: #6366f1;
-            outline: none;
-            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
-        }
-        .clay-btn-indigo {
-            background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
-            border: 2.5px solid #ffffff;
-            box-shadow: 
-                0 8px 16px rgba(99, 102, 241, 0.2),
-                inset 0 2px 4px rgba(255, 255, 255, 0.35);
-        }
-        .clay-btn-emerald {
-            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-            border: 2.5px solid #ffffff;
-            box-shadow: 
-                0 8px 16px rgba(16, 185, 129, 0.2),
-                inset 0 2px 4px rgba(255, 255, 255, 0.35);
-        }
-        .clay-btn-slate {
-            background: #ffffff;
-            border: 2px solid #e2e8f0;
-            color: #475569;
-            box-shadow: 
-                0 4px 10px rgba(165, 180, 203, 0.1),
-                inset 0 2px 4px rgba(255, 255, 255, 1);
-        }
-    </style>
-</head>
-<body class="min-h-screen text-slate-800 flex flex-col justify-between relative overflow-x-hidden">
+<%- include('../layouts/header') %>
 
-    <!-- Ambient Colorful Blobs -->
-    <div class="absolute w-[600px] h-[600px] bg-indigo-200/40 rounded-full blur-[130px] -top-60 -left-60 z-0"></div>
-    <div class="absolute w-[600px] h-[600px] bg-sky-200/30 rounded-full blur-[130px] -bottom-60 -right-60 z-0"></div>
-
-    <!-- Header Navigation -->
-    <header class="border-b border-slate-200/60 bg-white/70 backdrop-blur-md fixed top-0 left-0 right-0 h-16 px-6 flex items-center justify-between z-40">
-        <div class="flex items-center gap-3">
-            <div class="w-9 h-9 bg-indigo-600 rounded-xl flex items-center justify-center font-extrabold text-white text-sm font-outfit shadow-lg shadow-indigo-200/40 animate-pulse">
-                iF
-            </div>
-            <div>
-                <h1 class="text-sm font-black font-outfit tracking-tight leading-none text-slate-800">iFinance Pro</h1>
-                <span class="text-[9px] font-bold text-indigo-500 uppercase tracking-widest leading-none mt-1 block">Super Admin Portal</span>
-            </div>
-        </div>
-        
-        <nav class="flex items-center gap-4 text-xs font-bold">
-            <a href="/super-admin/dashboard" class="text-indigo-600 hover:text-indigo-700 transition px-3 py-1.5 bg-slate-100 rounded-xl">Dasbor</a>
-            <a href="/super-admin/companies" class="text-slate-500 hover:text-slate-800 transition">Klien & Tagihan</a>
-            <a href="/auth/logout" class="text-rose-600 hover:text-rose-700 transition border border-rose-200 px-3 py-1.5 rounded-xl hover:bg-rose-50">Keluar</a>
-        </nav>
-    </header>
-
-    <!-- Main Container -->
-    <main class="flex-grow pt-24 px-6 max-w-7xl w-full mx-auto pb-12 relative z-10">
-        
         <!-- Welcome banner -->
         <div class="mb-8">
             <h2 class="text-2xl font-black text-slate-800 tracking-tight font-outfit leading-none">Selamat Datang, Super Admin</h2>
@@ -208,18 +118,18 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                             <label class="block text-slate-500 font-bold mb-1.5 uppercase tracking-wider text-[9px]">Default Uji Coba (Hari)</label>
-                            <input type="number" name="trial_days_default" required value="<%= saasSettings.trial_days_default %>" class="w-full p-3.5 rounded-xl clay-input text-xs">
+                            <input type="number" name="trial_days_default" required value="<%= saasSettings.trial_days_default %>" class="w-full p-3 rounded-xl clay-input text-xs">
                         </div>
                         <div>
                             <label class="block text-slate-500 font-bold mb-1.5 uppercase tracking-wider text-[9px]">Harga Bulanan Dasar (Rp)</label>
-                            <input type="number" name="price_per_month" required value="<%= saasSettings.price_per_month %>" class="w-full p-3.5 rounded-xl clay-input text-xs">
+                            <input type="number" name="price_per_month" required value="<%= saasSettings.price_per_month %>" class="w-full p-3 rounded-xl clay-input text-xs">
                         </div>
                     </div>
                     <div>
                         <label class="block text-slate-500 font-bold mb-1.5 uppercase tracking-wider text-[9px]">Informasi Rekening Bank Pembayaran</label>
-                        <textarea name="bank_account_info" required rows="3" class="w-full p-3.5 rounded-xl clay-input text-xs"><%= saasSettings.bank_account_info %></textarea>
+                        <textarea name="bank_account_info" required rows="3" class="w-full p-3 rounded-xl clay-input text-xs"><%= saasSettings.bank_account_info %></textarea>
                     </div>
-                    <button type="submit" class="w-full py-3.5 clay-btn-indigo text-white font-bold rounded-xl transition text-[10px] uppercase font-outfit">Simpan Pengaturan</button>
+                    <button type="submit" class="w-full py-3 clay-btn-indigo text-white font-bold rounded-xl transition text-[10px] uppercase font-outfit">Simpan Pengaturan</button>
                 </form>
             </div>
 
@@ -234,28 +144,28 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                             <label class="block text-slate-500 font-bold mb-1.5 uppercase tracking-wider text-[9px]">Kode Voucher</label>
-                            <input type="text" name="code" required placeholder="Contoh: TRIAL60" class="w-full p-3.5 rounded-xl clay-input text-xs uppercase">
+                            <input type="text" name="code" required placeholder="Contoh: TRIAL60" class="w-full p-3 rounded-xl clay-input text-xs uppercase">
                         </div>
                         <div>
                             <label class="block text-slate-500 font-bold mb-1.5 uppercase tracking-wider text-[9px]">Potongan Persen (%)</label>
-                            <input type="number" name="discount_percent" min="0" max="100" placeholder="0" class="w-full p-3.5 rounded-xl clay-input text-xs">
+                            <input type="number" name="discount_percent" min="0" max="100" placeholder="0" class="w-full p-3 rounded-xl clay-input text-xs">
                         </div>
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                             <label class="block text-slate-500 font-bold mb-1.5 uppercase tracking-wider text-[9px]">Potongan Rupiah (Rp)</label>
-                            <input type="number" name="discount_amount" placeholder="0" class="w-full p-3.5 rounded-xl clay-input text-xs">
+                            <input type="number" name="discount_amount" placeholder="0" class="w-full p-3 rounded-xl clay-input text-xs">
                         </div>
                         <div>
                             <label class="block text-slate-500 font-bold mb-1.5 uppercase tracking-wider text-[9px]">Bonus Hari Uji Coba (Hari)</label>
-                            <input type="number" name="trial_extension_days" placeholder="0" class="w-full p-3.5 rounded-xl clay-input text-xs">
+                            <input type="number" name="trial_extension_days" placeholder="0" class="w-full p-3 rounded-xl clay-input text-xs">
                         </div>
                     </div>
                     <div>
                         <label class="block text-slate-500 font-bold mb-1.5 uppercase tracking-wider text-[9px]">Batas Kadaluwarsa (Opsional)</label>
-                        <input type="date" name="expires_at" class="w-full p-3.5 rounded-xl clay-input text-xs">
+                        <input type="date" name="expires_at" class="w-full p-3 rounded-xl clay-input text-xs">
                     </div>
-                    <button type="submit" class="w-full py-3.5 clay-btn-emerald text-white font-bold rounded-xl transition text-[10px] uppercase font-outfit">Terbitkan Voucher</button>
+                    <button type="submit" class="w-full py-3 clay-btn-indigo text-white font-bold rounded-xl transition text-[10px] uppercase font-outfit">Terbitkan Voucher</button>
                 </form>
             </div>
         </div>
@@ -314,11 +224,4 @@
             </div>
         </div>
 
-    </main>
-
-    <footer class="border-t border-slate-200/60 py-6 text-center text-xs text-slate-400 mt-auto">
-        <p>&copy; 2026 PT iFinance Solusindo. Hak Cipta Dilindungi.</p>
-    </footer>
-
-</body>
-</html>
+<%- include('../layouts/footer') %>
