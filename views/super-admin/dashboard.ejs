@@ -3,104 +3,148 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dasbor Super Admin - iFinance Pro SaaS</title>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800;900&family=Plus+Jakarta+Sans:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <title>Dasbor Super Admin — iFinance Pro SaaS</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         body {
             font-family: 'Plus Jakarta Sans', sans-serif;
-            background: #0f172a;
+            background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 50%, #f1f5f9 100%);
         }
         .font-outfit {
             font-family: 'Outfit', sans-serif;
         }
         .clay-card {
-            background: rgba(30, 41, 59, 0.4);
-            backdrop-filter: blur(16px);
-            border: 1px solid rgba(255, 255, 255, 0.05);
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(20px);
+            border: 3px solid #ffffff;
+            box-shadow: 
+                0 20px 40px rgba(165, 180, 203, 0.15),
+                inset 0 3px 6px rgba(255, 255, 255, 1),
+                inset 0 -3px 6px rgba(0, 0, 0, 0.02);
+        }
+        .clay-input {
+            background: #f8fafc;
+            border: 2px solid #e2e8f0;
+            color: #1e293b;
+            box-shadow: 
+                inset 2px 2px 4px rgba(165, 180, 203, 0.15),
+                inset -2px -2px 4px rgba(255, 255, 255, 0.8);
+            transition: all 0.2s ease;
+        }
+        .clay-input:focus {
+            background: #ffffff;
+            border-color: #6366f1;
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+        }
+        .clay-btn-indigo {
+            background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+            border: 2.5px solid #ffffff;
+            box-shadow: 
+                0 8px 16px rgba(99, 102, 241, 0.2),
+                inset 0 2px 4px rgba(255, 255, 255, 0.35);
+        }
+        .clay-btn-emerald {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            border: 2.5px solid #ffffff;
+            box-shadow: 
+                0 8px 16px rgba(16, 185, 129, 0.2),
+                inset 0 2px 4px rgba(255, 255, 255, 0.35);
+        }
+        .clay-btn-slate {
+            background: #ffffff;
+            border: 2px solid #e2e8f0;
+            color: #475569;
+            box-shadow: 
+                0 4px 10px rgba(165, 180, 203, 0.1),
+                inset 0 2px 4px rgba(255, 255, 255, 1);
         }
     </style>
 </head>
-<body class="min-h-screen text-slate-100 flex flex-col">
+<body class="min-h-screen text-slate-800 flex flex-col justify-between relative overflow-x-hidden">
+
+    <!-- Ambient Colorful Blobs -->
+    <div class="absolute w-[600px] h-[600px] bg-indigo-200/40 rounded-full blur-[130px] -top-60 -left-60 z-0"></div>
+    <div class="absolute w-[600px] h-[600px] bg-sky-200/30 rounded-full blur-[130px] -bottom-60 -right-60 z-0"></div>
 
     <!-- Header Navigation -->
-    <header class="border-b border-slate-800 bg-slate-900/60 backdrop-blur-md fixed top-0 left-0 right-0 h-16 px-6 flex items-center justify-between z-40">
+    <header class="border-b border-slate-200/60 bg-white/70 backdrop-blur-md fixed top-0 left-0 right-0 h-16 px-6 flex items-center justify-between z-40">
         <div class="flex items-center gap-3">
-            <div class="w-9 h-9 bg-indigo-600 rounded-xl flex items-center justify-center font-extrabold text-white text-sm font-outfit shadow-lg shadow-indigo-950/50">
+            <div class="w-9 h-9 bg-indigo-600 rounded-xl flex items-center justify-center font-extrabold text-white text-sm font-outfit shadow-lg shadow-indigo-200/40 animate-pulse">
                 iF
             </div>
             <div>
-                <h1 class="text-sm font-black font-outfit tracking-tight leading-none text-white">iFinance Pro</h1>
-                <span class="text-[9px] font-bold text-indigo-400 uppercase tracking-widest leading-none mt-1 block">Super Admin Portal</span>
+                <h1 class="text-sm font-black font-outfit tracking-tight leading-none text-slate-800">iFinance Pro</h1>
+                <span class="text-[9px] font-bold text-indigo-500 uppercase tracking-widest leading-none mt-1 block">Super Admin Portal</span>
             </div>
         </div>
         
         <nav class="flex items-center gap-4 text-xs font-bold">
-            <a href="/super-admin/dashboard" class="text-indigo-400 hover:text-indigo-300 transition">Dasbor</a>
-            <a href="/super-admin/companies" class="text-slate-400 hover:text-slate-200 transition">Klien & Tagihan</a>
-            <a href="/auth/logout" class="text-rose-400 hover:text-rose-300 transition border border-rose-500/20 px-3 py-1.5 rounded-xl hover:bg-rose-500/5">Keluar</a>
+            <a href="/super-admin/dashboard" class="text-indigo-600 hover:text-indigo-700 transition px-3 py-1.5 bg-slate-100 rounded-xl">Dasbor</a>
+            <a href="/super-admin/companies" class="text-slate-500 hover:text-slate-800 transition">Klien & Tagihan</a>
+            <a href="/auth/logout" class="text-rose-600 hover:text-rose-700 transition border border-rose-200 px-3 py-1.5 rounded-xl hover:bg-rose-50">Keluar</a>
         </nav>
     </header>
 
     <!-- Main Container -->
-    <main class="flex-grow pt-24 px-6 max-w-7xl w-full mx-auto pb-12">
+    <main class="flex-grow pt-24 px-6 max-w-7xl w-full mx-auto pb-12 relative z-10">
         
         <!-- Welcome banner -->
         <div class="mb-8">
-            <h2 class="text-2xl font-black text-white font-outfit tracking-tight leading-none">Selamat Datang, Super Admin</h2>
-            <p class="text-xs text-slate-400 mt-1.5">Berikut ringkasan performa platform SaaS iFinance Pro secara real-time.</p>
+            <h2 class="text-2xl font-black text-slate-800 tracking-tight font-outfit leading-none">Selamat Datang, Super Admin</h2>
+            <p class="text-xs text-slate-400 mt-1.5 font-medium">Berikut ringkasan performa platform SaaS iFinance Pro secara real-time.</p>
         </div>
 
         <!-- Metrics Grid -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-8">
             
             <!-- Revenue Card -->
-            <div class="clay-card rounded-2xl p-5 flex flex-col justify-between">
+            <div class="clay-card rounded-3xl p-5 flex flex-col justify-between">
                 <div>
                     <div class="flex justify-between items-center mb-3">
                         <span class="text-[10px] font-bold text-slate-400 uppercase tracking-widest font-outfit">Total Pendapatan SaaS</span>
-                        <span class="p-2 bg-emerald-500/10 text-emerald-500 rounded-xl border border-emerald-500/20 shadow-sm">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4.5 w-4.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                        <span class="p-2 bg-emerald-50 text-emerald-600 rounded-xl border border-emerald-100 shadow-sm">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4.5 w-4.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                         </span>
                     </div>
-                    <h3 class="text-xl font-black text-emerald-400 font-outfit">Rp <%= revenue.toLocaleString('id-ID') %></h3>
+                    <h3 class="text-xl font-black text-emerald-600 font-outfit">Rp <%= revenue.toLocaleString('id-ID') %></h3>
                 </div>
-                <p class="text-[9px] text-slate-500 mt-3 pt-2 border-t border-slate-800">Akumulasi invoice langganan terbayar</p>
+                <p class="text-[9px] text-slate-400 mt-3 pt-2 border-t border-slate-100 font-bold uppercase tracking-wider">Akumulasi invoice terbayar</p>
             </div>
 
             <!-- Total Tenants Card -->
-            <div class="clay-card rounded-2xl p-5 flex flex-col justify-between">
+            <div class="clay-card rounded-3xl p-5 flex flex-col justify-between">
                 <div>
                     <div class="flex justify-between items-center mb-3">
                         <span class="text-[10px] font-bold text-slate-400 uppercase tracking-widest font-outfit">Perusahaan Ritel (Tenants)</span>
-                        <span class="p-2 bg-indigo-500/10 text-indigo-400 rounded-xl border border-indigo-500/20 shadow-sm">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4.5 w-4.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" /></svg>
+                        <span class="p-2 bg-indigo-50 text-indigo-600 rounded-xl border border-indigo-100 shadow-sm">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4.5 w-4.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" /></svg>
                         </span>
                     </div>
-                    <h3 class="text-xl font-black text-white font-outfit"><%= companiesCount %> Bisnis</h3>
+                    <h3 class="text-xl font-black text-indigo-600 font-outfit"><%= companiesCount %> Bisnis</h3>
                 </div>
-                <p class="text-[9px] text-slate-500 mt-3 pt-2 border-t border-slate-800">Jumlah pemilik ruko ritel terdaftar</p>
+                <p class="text-[9px] text-slate-400 mt-3 pt-2 border-t border-slate-100 font-bold uppercase tracking-wider">Jumlah pemilik ruko terdaftar</p>
             </div>
 
             <!-- Pending Approvals Card -->
-            <div class="clay-card rounded-2xl p-5 flex flex-col justify-between">
+            <div class="clay-card rounded-3xl p-5 flex flex-col justify-between">
                 <div>
                     <div class="flex justify-between items-center mb-3">
                         <span class="text-[10px] font-bold text-slate-400 uppercase tracking-widest font-outfit">Invoice Tertunda</span>
-                        <span class="p-2 bg-amber-500/10 text-amber-400 rounded-xl border border-amber-500/20 shadow-sm">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4.5 w-4.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                        <span class="p-2 bg-amber-50 text-amber-600 rounded-xl border border-amber-100 shadow-sm">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4.5 w-4.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                         </span>
                     </div>
-                    <h3 class="text-xl font-black text-amber-400 font-outfit"><%= pendingInvoicesCount %> Transaksi</h3>
+                    <h3 class="text-xl font-black text-amber-600 font-outfit"><%= pendingInvoicesCount %> Transaksi</h3>
                 </div>
-                <p class="text-[9px] text-slate-500 mt-3 pt-2 border-t border-slate-800">Bukti transfer baru butuh verifikasi</p>
+                <p class="text-[9px] text-slate-400 mt-3 pt-2 border-t border-slate-100 font-bold uppercase tracking-wider">Bukti transfer butuh verifikasi</p>
             </div>
         </div>
 
         <!-- Pending Invoices Section -->
         <div class="clay-card rounded-3xl p-6 mb-8">
-            <h3 class="text-xs font-bold mb-4 text-amber-500 uppercase tracking-wider font-outfit flex items-center gap-2">
+            <h3 class="text-xs font-bold mb-4 text-amber-600 uppercase tracking-wider font-outfit flex items-center gap-2">
                 <span class="w-2 h-2 rounded-full bg-amber-500 animate-ping"></span>
                 Verifikasi Bukti Pembayaran Masuk
             </h3>
@@ -108,7 +152,7 @@
             <div class="overflow-x-auto">
                 <table class="w-full text-left text-xs border-collapse">
                     <thead>
-                        <tr class="border-b border-slate-800 text-slate-400 font-outfit">
+                        <tr class="border-b border-slate-200 text-slate-400 font-outfit">
                             <th class="pb-3 pl-2">Bisnis Ruko</th>
                             <th class="pb-3">Paket</th>
                             <th class="pb-3 text-right">Nominal</th>
@@ -116,29 +160,29 @@
                             <th class="pb-3 text-center">Aksi Persetujuan</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-800/80 text-slate-300">
+                    <tbody class="divide-y divide-slate-100 text-slate-600">
                         <% if (pendingInvoices.length === 0) { %>
                             <tr>
-                                <td colspan="5" class="py-8 text-center text-slate-500 italic">Tidak ada bukti pembayaran baru yang perlu dikonfirmasi.</td>
+                                <td colspan="5" class="py-8 text-center text-slate-400 italic">Tidak ada bukti pembayaran baru yang perlu dikonfirmasi.</td>
                             </tr>
                         <% } else { %>
                             <% pendingInvoices.forEach(inv => { %>
-                                <tr class="hover:bg-slate-800/20 transition">
-                                    <td class="py-3.5 pl-2 font-bold text-white font-outfit"><%= inv.company_name %></td>
+                                <tr class="hover:bg-slate-50/50 transition">
+                                    <td class="py-3.5 pl-2 font-bold text-slate-800 font-outfit"><%= inv.company_name %></td>
                                     <td class="py-3.5"><%= inv.billing_period %> Bulan</td>
-                                    <td class="py-3.5 text-right font-bold text-slate-400">Rp <%= inv.amount.toLocaleString('id-ID') %></td>
+                                    <td class="py-3.5 text-right font-black text-slate-800">Rp <%= inv.amount.toLocaleString('id-ID') %></td>
                                     <td class="py-3.5 text-center">
-                                        <a href="/uploads/<%= inv.payment_proof %>" target="_blank" class="text-indigo-400 hover:text-indigo-300 font-bold underline">Lihat Slip</a>
+                                        <a href="/uploads/<%= inv.payment_proof %>" target="_blank" class="text-indigo-600 hover:text-indigo-800 font-bold underline">Lihat Slip</a>
                                     </td>
                                     <td class="py-3.5 text-center">
                                         <div class="inline-flex gap-2">
                                             <form action="/super-admin/invoices/approve" method="POST" class="inline">
                                                 <input type="hidden" name="id" value="<%= inv.id %>">
-                                                <button type="submit" class="bg-emerald-500 hover:bg-emerald-600 text-white font-bold px-3 py-1.5 rounded-xl transition text-[10px] uppercase font-outfit">Setujui</button>
+                                                <button type="submit" class="bg-emerald-500 hover:bg-emerald-600 text-white font-bold px-3 py-1.5 rounded-xl transition text-[10px] uppercase font-outfit shadow-sm">Setujui</button>
                                             </form>
                                             <form action="/super-admin/invoices/reject" method="POST" class="inline">
                                                 <input type="hidden" name="id" value="<%= inv.id %>">
-                                                <button type="submit" class="bg-rose-500/10 text-rose-500 hover:bg-rose-500 hover:text-white border border-rose-500/20 px-3 py-1.5 rounded-xl transition text-[10px] uppercase font-outfit">Tolak</button>
+                                                <button type="submit" class="bg-rose-50 text-rose-600 hover:bg-rose-100 border border-rose-100 px-3 py-1.5 rounded-xl transition text-[10px] uppercase font-outfit">Tolak</button>
                                             </form>
                                         </div>
                                     </td>
@@ -155,101 +199,101 @@
             
             <!-- SaaS Settings Panel -->
             <div class="clay-card rounded-3xl p-6">
-                <h3 class="text-xs font-bold mb-5 text-indigo-400 uppercase tracking-wider font-outfit flex items-center gap-2">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4.5 w-4.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                <h3 class="text-xs font-bold mb-5 text-indigo-600 uppercase tracking-wider font-outfit flex items-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4.5 w-4.5 text-indigo-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
                     Konfigurasi Global Platform SaaS
                 </h3>
 
                 <form action="/super-admin/settings/update" method="POST" class="space-y-4 text-xs">
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                            <label class="block text-slate-400 font-bold mb-1.5 uppercase tracking-wider text-[9px]">Default Masa Uji Coba (Hari)</label>
-                            <input type="number" name="trial_days_default" required value="<%= saasSettings.trial_days_default %>" class="w-full p-3.5 bg-slate-900/60 border border-slate-800 rounded-xl text-white focus:outline-none focus:border-indigo-500 text-xs">
+                            <label class="block text-slate-500 font-bold mb-1.5 uppercase tracking-wider text-[9px]">Default Uji Coba (Hari)</label>
+                            <input type="number" name="trial_days_default" required value="<%= saasSettings.trial_days_default %>" class="w-full p-3.5 rounded-xl clay-input text-xs">
                         </div>
                         <div>
-                            <label class="block text-slate-400 font-bold mb-1.5 uppercase tracking-wider text-[9px]">Harga Dasar Bulanan (Rp)</label>
-                            <input type="number" name="price_per_month" required value="<%= saasSettings.price_per_month %>" class="w-full p-3.5 bg-slate-900/60 border border-slate-800 rounded-xl text-white focus:outline-none focus:border-indigo-500 text-xs">
+                            <label class="block text-slate-500 font-bold mb-1.5 uppercase tracking-wider text-[9px]">Harga Bulanan Dasar (Rp)</label>
+                            <input type="number" name="price_per_month" required value="<%= saasSettings.price_per_month %>" class="w-full p-3.5 rounded-xl clay-input text-xs">
                         </div>
                     </div>
                     <div>
-                        <label class="block text-slate-400 font-bold mb-1.5 uppercase tracking-wider text-[9px]">Informasi Rekening Bank Pembayaran</label>
-                        <textarea name="bank_account_info" required rows="3" class="w-full p-3.5 bg-slate-900/60 border border-slate-800 rounded-xl text-white focus:outline-none focus:border-indigo-500 text-xs"><%= saasSettings.bank_account_info %></textarea>
+                        <label class="block text-slate-500 font-bold mb-1.5 uppercase tracking-wider text-[9px]">Informasi Rekening Bank Pembayaran</label>
+                        <textarea name="bank_account_info" required rows="3" class="w-full p-3.5 rounded-xl clay-input text-xs"><%= saasSettings.bank_account_info %></textarea>
                     </div>
-                    <button type="submit" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl transition text-[10px] uppercase font-outfit">Simpan Pengaturan</button>
+                    <button type="submit" class="w-full py-3.5 clay-btn-indigo text-white font-bold rounded-xl transition text-[10px] uppercase font-outfit">Simpan Pengaturan</button>
                 </form>
             </div>
 
             <!-- Create Promo Codes Panel -->
             <div class="clay-card rounded-3xl p-6">
-                <h3 class="text-xs font-bold mb-5 text-indigo-400 uppercase tracking-wider font-outfit flex items-center gap-2">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4.5 w-4.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7" /></svg>
+                <h3 class="text-xs font-bold mb-5 text-indigo-600 uppercase tracking-wider font-outfit flex items-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4.5 w-4.5 text-indigo-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7" /></svg>
                     Buat Voucher / Kode Promo Baru
                 </h3>
 
                 <form action="/super-admin/promos/add" method="POST" class="space-y-4 text-xs">
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                            <label class="block text-slate-400 font-bold mb-1.5 uppercase tracking-wider text-[9px]">Kode Voucher</label>
-                            <input type="text" name="code" required placeholder="Contoh: PROMO50" class="w-full p-3.5 bg-slate-900/60 border border-slate-800 rounded-xl text-white uppercase focus:outline-none focus:border-indigo-500 text-xs">
+                            <label class="block text-slate-500 font-bold mb-1.5 uppercase tracking-wider text-[9px]">Kode Voucher</label>
+                            <input type="text" name="code" required placeholder="Contoh: TRIAL60" class="w-full p-3.5 rounded-xl clay-input text-xs uppercase">
                         </div>
                         <div>
-                            <label class="block text-slate-400 font-bold mb-1.5 uppercase tracking-wider text-[9px]">Potongan Persen (%)</label>
-                            <input type="number" name="discount_percent" min="0" max="100" placeholder="0" class="w-full p-3.5 bg-slate-900/60 border border-slate-800 rounded-xl text-white focus:outline-none focus:border-indigo-500 text-xs">
+                            <label class="block text-slate-500 font-bold mb-1.5 uppercase tracking-wider text-[9px]">Potongan Persen (%)</label>
+                            <input type="number" name="discount_percent" min="0" max="100" placeholder="0" class="w-full p-3.5 rounded-xl clay-input text-xs">
                         </div>
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                            <label class="block text-slate-400 font-bold mb-1.5 uppercase tracking-wider text-[9px]">Potongan Flat Rupiah (Rp)</label>
-                            <input type="number" name="discount_amount" placeholder="0" class="w-full p-3.5 bg-slate-900/60 border border-slate-800 rounded-xl text-white focus:outline-none focus:border-indigo-500 text-xs">
+                            <label class="block text-slate-500 font-bold mb-1.5 uppercase tracking-wider text-[9px]">Potongan Rupiah (Rp)</label>
+                            <input type="number" name="discount_amount" placeholder="0" class="w-full p-3.5 rounded-xl clay-input text-xs">
                         </div>
                         <div>
-                            <label class="block text-slate-400 font-bold mb-1.5 uppercase tracking-wider text-[9px]">Bonus Hari Uji Coba (Hari)</label>
-                            <input type="number" name="trial_extension_days" placeholder="0" class="w-full p-3.5 bg-slate-900/60 border border-slate-800 rounded-xl text-white focus:outline-none focus:border-indigo-500 text-xs">
+                            <label class="block text-slate-500 font-bold mb-1.5 uppercase tracking-wider text-[9px]">Bonus Hari Uji Coba (Hari)</label>
+                            <input type="number" name="trial_extension_days" placeholder="0" class="w-full p-3.5 rounded-xl clay-input text-xs">
                         </div>
                     </div>
                     <div>
-                        <label class="block text-slate-400 font-bold mb-1.5 uppercase tracking-wider text-[9px]">Tanggal Kedaluwarsa (Opsional)</label>
-                        <input type="date" name="expires_at" class="w-full p-3.5 bg-slate-900/60 border border-slate-800 rounded-xl text-white focus:outline-none focus:border-indigo-500 text-xs">
+                        <label class="block text-slate-500 font-bold mb-1.5 uppercase tracking-wider text-[9px]">Batas Kadaluwarsa (Opsional)</label>
+                        <input type="date" name="expires_at" class="w-full p-3.5 rounded-xl clay-input text-xs">
                     </div>
-                    <button type="submit" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl transition text-[10px] uppercase font-outfit">Terbitkan Voucher</button>
+                    <button type="submit" class="w-full py-3.5 clay-btn-emerald text-white font-bold rounded-xl transition text-[10px] uppercase font-outfit">Terbitkan Voucher</button>
                 </form>
             </div>
         </div>
 
         <!-- Voucher List Section -->
         <div class="clay-card rounded-3xl p-6">
-            <h3 class="text-xs font-bold mb-4 text-emerald-400 uppercase tracking-wider font-outfit">
+            <h3 class="text-xs font-bold mb-4 text-indigo-600 uppercase tracking-wider font-outfit">
                 Manajemen Kode Voucher & Promo
             </h3>
             
             <div class="overflow-x-auto">
                 <table class="w-full text-left text-xs border-collapse">
                     <thead>
-                        <tr class="border-b border-slate-800 text-slate-400 font-outfit">
+                        <tr class="border-b border-slate-200 text-slate-400 font-outfit">
                             <th class="pb-3 pl-2">Kode Promo</th>
-                            <th class="pb-3">Potongan Persen</th>
-                            <th class="pb-3">Potongan Nominal</th>
+                            <th class="pb-3">Potongan %</th>
+                            <th class="pb-3">Potongan Flat</th>
                             <th class="pb-3">Ekstensi Trial</th>
                             <th class="pb-3">Batas Berlaku</th>
                             <th class="pb-3 text-center">Status</th>
                             <th class="pb-3 text-center">Aksi</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-800/80 text-slate-300">
+                    <tbody class="divide-y divide-slate-100 text-slate-600">
                         <% if (promoCodes.length === 0) { %>
                             <tr>
-                                <td colspan="7" class="py-8 text-center text-slate-500 italic">Belum ada kode promo terdaftar.</td>
+                                <td colspan="7" class="py-8 text-center text-slate-400 italic">Belum ada kode promo terdaftar.</td>
                             </tr>
                         <% } else { %>
                             <% promoCodes.forEach(promo => { %>
-                                <tr class="hover:bg-slate-800/20 transition">
-                                    <td class="py-3.5 pl-2 font-black text-indigo-400 font-outfit"><%= promo.code %></td>
+                                <tr class="hover:bg-slate-50/50 transition">
+                                    <td class="py-3.5 pl-2 font-black text-indigo-600 font-outfit"><%= promo.code %></td>
                                     <td class="py-3.5"><%= promo.discount_percent > 0 ? promo.discount_percent + '%' : '-' %></td>
                                     <td class="py-3.5 font-bold"><%= promo.discount_amount > 0 ? 'Rp ' + parseFloat(promo.discount_amount).toLocaleString('id-ID') : '-' %></td>
                                     <td class="py-3.5"><%= promo.trial_extension_days > 0 ? '+' + promo.trial_extension_days + ' Hari' : '-' %></td>
-                                    <td class="py-3.5 text-slate-400"><%= promo.expires_at ? new Date(promo.expires_at).toLocaleDateString('id-ID') : 'Selamanya' %></td>
+                                    <td class="py-3.5 text-slate-500"><%= promo.expires_at ? new Date(promo.expires_at).toLocaleDateString('id-ID') : 'Selamanya' %></td>
                                     <td class="py-3.5 text-center">
-                                        <span class="inline-block px-2.5 py-0.5 rounded-lg text-[9px] font-bold uppercase tracking-wider font-outfit <%= promo.is_active ? 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/20' : 'bg-slate-500/10 text-slate-400 border border-slate-500/20' %>">
+                                        <span class="inline-block px-2.5 py-0.5 rounded-lg text-[9px] font-bold uppercase tracking-wider font-outfit <%= promo.is_active ? 'bg-emerald-50 text-emerald-600 border border-emerald-100' : 'bg-slate-100 text-slate-400 border border-slate-200' %>">
                                             <%= promo.is_active ? 'AKTIF' : 'NONAKTIF' %>
                                         </span>
                                     </td>
@@ -257,7 +301,7 @@
                                         <form action="/super-admin/promos/toggle" method="POST" class="inline">
                                             <input type="hidden" name="id" value="<%= promo.id %>">
                                             <input type="hidden" name="is_active" value="<%= promo.is_active ? 0 : 1 %>">
-                                            <button type="submit" class="font-bold px-3 py-1 rounded-xl transition text-[9px] uppercase font-outfit <%= promo.is_active ? 'bg-slate-700 hover:bg-slate-600 text-white' : 'bg-indigo-600 hover:bg-indigo-700 text-white' %>">
+                                            <button type="submit" class="font-bold px-3 py-1 rounded-xl transition text-[9px] uppercase font-outfit <%= promo.is_active ? 'bg-slate-100 hover:bg-slate-200 text-slate-600 border border-slate-200' : 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm' %>">
                                                 <%= promo.is_active ? 'Nonaktifkan' : 'Aktifkan' %>
                                             </button>
                                         </form>
@@ -272,7 +316,7 @@
 
     </main>
 
-    <footer class="border-t border-slate-800 py-6 text-center text-xs text-slate-500 mt-auto">
+    <footer class="border-t border-slate-200/60 py-6 text-center text-xs text-slate-400 mt-auto">
         <p>&copy; 2026 PT iFinance Solusindo. Hak Cipta Dilindungi.</p>
     </footer>
 
