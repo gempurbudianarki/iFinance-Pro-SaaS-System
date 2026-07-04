@@ -10,46 +10,46 @@
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
         body {
-            background-color: #f0f2f5;
-            color: #1e293b;
+            background-color: #020617;
+            color: #f8fafc;
             font-family: 'Plus Jakarta Sans', sans-serif;
         }
         .font-outfit { font-family: 'Outfit', sans-serif; }
         
-        /* Claymorphism Card (Soft 3D White) */
+        /* Glassmorphism Card (Premium Dark Glass) */
         .clay-card {
-            background: #ffffff;
-            border-radius: 32px;
-            border: 3px solid #ffffff;
-            box-shadow: 
-                12px 12px 24px rgba(165, 180, 203, 0.25), 
-                -12px -12px 24px rgba(255, 255, 255, 0.8),
-                inset -6px -6px 12px rgba(165, 180, 203, 0.15),
-                inset 6px 6px 12px rgba(255, 255, 255, 0.9);
-            transition: all 0.2s ease-in-out;
+            background: rgba(15, 23, 42, 0.65);
+            backdrop-filter: blur(24px);
+            border-radius: 28px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .clay-card:hover {
+            transform: translateY(-4px);
+            border-color: rgba(99, 102, 241, 0.25);
+            box-shadow: 0 24px 48px rgba(99, 102, 241, 0.15);
         }
         
-        /* Clay inputs */
+        /* Dark input fields */
         .clay-input {
-            background: #f8fafc;
-            border: 3px solid #f1f5f9;
-            border-radius: 18px;
-            color: #1e293b;
-            box-shadow: 
-                inset 2px 2px 5px rgba(165, 180, 203, 0.2), 
-                inset -2px -2px 5px rgba(255, 255, 255, 0.9);
+            background: rgba(30, 41, 59, 0.45) !important;
+            border: 1px solid rgba(255, 255, 255, 0.1) !important;
+            border-radius: 16px !important;
+            color: #f8fafc !important;
             transition: all 0.2s;
         }
         .clay-input:focus {
-            outline: none;
-            border-color: #cbd5e1;
-            background: #ffffff;
+            outline: none !important;
+            border-color: #6366f1 !important;
+            background: rgba(15, 23, 42, 0.8) !important;
+            box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.15) !important;
         }
 
         .clay-btn {
-            border-radius: 18px;
-            border: 3px solid #ffffff;
-            font-weight: 800;
+            border-radius: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            font-weight: 700;
             transition: all 0.2s ease-out;
             cursor: pointer;
         }
@@ -58,42 +58,34 @@
         }
 
         .clay-blue {
-            background: #e0f2fe;
-            border-color: #f0f9ff;
-            color: #0369a1;
-            box-shadow: 
-                6px 6px 12px rgba(14, 165, 233, 0.15),
-                -6px -6px 12px rgba(255, 255, 255, 0.7),
-                inset -4px -4px 8px rgba(14, 165, 233, 0.2),
-                inset 4px 4px 8px rgba(255, 255, 255, 0.9);
+            background: rgba(99, 102, 241, 0.15);
+            border-color: rgba(99, 102, 241, 0.25);
+            color: #818cf8;
+            box-shadow: 0 10px 20px rgba(99, 102, 241, 0.1);
         }
         .clay-blue:hover {
-            background: #bae6fd;
+            background: rgba(99, 102, 241, 0.25);
         }
 
         .clay-btn-indigo {
             background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
-            border: 2.5px solid #ffffff;
+            border: 1px solid rgba(255, 255, 255, 0.15);
             color: #ffffff;
-            box-shadow: 
-                0 10px 20px rgba(99, 102, 241, 0.2),
-                inset 0 2px 4px rgba(255, 255, 255, 0.35);
+            box-shadow: 0 10px 20px rgba(99, 102, 241, 0.2);
         }
         .clay-btn-indigo:hover {
             opacity: 0.95;
         }
 
         .clay-btn-check {
-            background: #ffffff;
-            border: 3px solid #f1f5f9;
-            color: #0369a1;
-            box-shadow: 
-                4px 4px 10px rgba(165, 180, 203, 0.15),
-                inset 0 2px 4px rgba(255, 255, 255, 1);
+            background: rgba(30, 41, 59, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: #818cf8;
+            transition: all 0.2s;
         }
         .clay-btn-check:hover {
-            background: #f8fafc;
-            border-color: #cbd5e1;
+            background: rgba(99, 102, 241, 0.15);
+            border-color: rgba(99, 102, 241, 0.3);
         }
     </style>
 </head>
@@ -102,12 +94,12 @@
     <!-- Navigation Header -->
     <header class="w-full max-w-6xl mx-auto flex items-center justify-between py-6 relative z-10">
         <div class="flex items-center gap-3">
-            <div class="w-10 h-10 bg-indigo-600 rounded-2xl flex items-center justify-center font-extrabold text-white text-base font-outfit shadow-md shadow-indigo-100/80 animate-pulse">
+            <div class="w-10 h-10 bg-indigo-600 rounded-2xl flex items-center justify-center font-extrabold text-white text-base font-outfit shadow-md shadow-indigo-500/20 animate-pulse">
                 iF
             </div>
-            <h1 class="text-lg font-black font-outfit tracking-tight text-slate-800">iFinance Pro</h1>
+            <h1 class="text-lg font-black font-outfit tracking-tight text-slate-100">iFinance Pro</h1>
         </div>
-        <a href="/auth/logout" class="text-xs font-bold text-slate-500 hover:text-slate-700 transition bg-white border-2 border-white px-5 py-2.5 rounded-2xl shadow-sm">Keluar</a>
+        <a href="/auth/logout" class="text-xs font-bold text-slate-400 hover:text-slate-200 transition bg-slate-900 border-2 border-slate-800 px-5 py-2.5 rounded-2xl shadow-sm">Keluar</a>
     </header>
 
     <!-- Main Content Container -->
@@ -115,22 +107,22 @@
         
         <!-- Welcome Title -->
         <div class="text-center mb-12">
-            <h2 class="text-3xl sm:text-4xl font-black text-slate-800 tracking-tight font-outfit leading-none">Pilih Paket Lisensi Toko Anda</h2>
-            <p class="text-slate-500 text-xs sm:text-sm mt-3 font-medium">
-                Selamat Datang di <strong><%= company.name %></strong>. Aktifkan ruko Anda untuk menikmati semua fitur ERP ritel smartphone kami.
+            <h2 class="text-3xl sm:text-4xl font-black text-slate-100 tracking-tight font-outfit leading-none">Pilih Paket Lisensi Toko Anda</h2>
+            <p class="text-slate-400 text-xs sm:text-sm mt-3 font-medium">
+                Selamat Datang di <strong class="text-white"><%= company.name %></strong>. Aktifkan ruko Anda untuk menikmati semua fitur ERP ritel smartphone kami.
             </p>
         </div>
 
         <% if (pendingInvoice) { %>
             <!-- Pending Invoice Banner -->
-            <div class="max-w-2xl mx-auto mb-10 p-5 bg-amber-50 border border-amber-200 rounded-2xl flex items-start gap-4 shadow-sm">
-                <div class="p-2.5 bg-amber-100 rounded-xl text-amber-600">
+            <div class="max-w-2xl mx-auto mb-10 p-5 bg-amber-500/10 border border-amber-500/20 rounded-2xl flex items-start gap-4 shadow-sm">
+                <div class="p-2.5 bg-amber-500/20 rounded-xl text-amber-400">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                 </div>
                 <div>
-                    <h4 class="font-extrabold text-amber-700 font-outfit text-sm">Pembayaran Sedang Diverifikasi</h4>
-                    <p class="text-xs text-slate-500 mt-1 leading-relaxed">
-                        Kami telah menerima unggahan bukti transfer pembayaran Anda sebesar <strong>Rp <%= pendingInvoice.amount.toLocaleString('id-ID') %></strong> untuk paket perpanjangan <strong><%= pendingInvoice.billing_period %> Bulan</strong>. Admin besar kami sedang memproses persetujuannya. Silakan cek kembali beberapa saat lagi.
+                    <h4 class="font-extrabold text-amber-400 font-outfit text-sm">Pembayaran Sedang Diverifikasi</h4>
+                    <p class="text-xs text-slate-300 mt-1 leading-relaxed">
+                        Kami telah menerima unggahan bukti transfer pembayaran Anda sebesar <strong class="text-white">Rp <%= pendingInvoice.amount.toLocaleString('id-ID') %></strong> untuk paket perpanjangan <strong class="text-white"><%= pendingInvoice.billing_period %> Bulan</strong>. Admin besar kami sedang memproses persetujuannya. Silakan cek kembali beberapa saat lagi.
                     </p>
                 </div>
             </div>
@@ -142,30 +134,30 @@
             <!-- Card 1: 30-Day Free Trial -->
             <div class="clay-card rounded-3xl p-6 sm:p-8 flex flex-col justify-between relative overflow-hidden group">
                 <% if (company.trial_claimed === 1) { %>
-                    <div class="absolute inset-0 bg-slate-50/90 backdrop-blur-[2px] z-20 flex flex-col items-center justify-center p-4 text-center">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10 text-slate-400 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
-                        <h4 class="font-bold text-xs text-slate-400 uppercase tracking-widest font-outfit">Masa Uji Coba Hangus</h4>
-                        <p class="text-[10px] text-slate-500 mt-1 max-w-[200px]">Toko Anda sudah pernah mengklaim masa uji coba gratis sebelumnya.</p>
+                    <div class="absolute inset-0 bg-slate-950/95 backdrop-blur-[2px] z-20 flex flex-col items-center justify-center p-4 text-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10 text-slate-600 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
+                        <h4 class="font-bold text-xs text-slate-500 uppercase tracking-widest font-outfit">Masa Uji Coba Hangus</h4>
+                        <p class="text-[10px] text-slate-400 mt-1 max-w-[200px]">Toko Anda sudah pernah mengklaim masa uji coba gratis sebelumnya.</p>
                     </div>
                 <% } %>
 
                 <div>
-                    <span class="text-[9px] font-bold bg-slate-100 text-slate-500 px-3 py-1 rounded-full uppercase tracking-wider pl-1.5 font-outfit">Uji Coba Gratis</span>
-                    <h3 class="text-2xl font-black font-outfit mt-4 text-slate-800">Free Trial</h3>
-                    <p class="text-xs text-slate-500 mt-1.5 leading-relaxed">Coba seluruh modul sistem ERP multi-cabang secara lengkap sebelum membeli.</p>
+                    <span class="text-[9px] font-bold bg-slate-800 text-slate-400 border border-slate-700 px-3 py-1 rounded-full uppercase tracking-wider pl-1.5 font-outfit">Uji Coba Gratis</span>
+                    <h3 class="text-2xl font-black font-outfit mt-4 text-slate-100">Free Trial</h3>
+                    <p class="text-xs text-slate-400 mt-1.5 leading-relaxed">Coba seluruh modul sistem ERP multi-cabang secara lengkap sebelum membeli.</p>
                     
                     <div class="my-6">
-                        <span class="text-3xl font-black text-indigo-600 font-outfit"><%= saasSettings.trial_days_default %> Hari</span>
-                        <span class="text-slate-400 text-xs block mt-1">Tanpa kartu kredit / biaya tersembunyi</span>
+                        <span class="text-3xl font-black text-indigo-400 font-outfit"><%= saasSettings.trial_days_default %> Hari</span>
+                        <span class="text-slate-500 text-xs block mt-1">Tanpa kartu kredit / biaya tersembunyi</span>
                     </div>
 
-                    <ul class="space-y-2.5 text-xs text-slate-550 border-t border-slate-100 pt-5">
+                    <ul class="space-y-2.5 text-xs text-slate-300 border-t border-slate-800 pt-5">
                         <li class="flex items-center gap-2">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4.5 w-4.5 text-emerald-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4.5 w-4.5 text-emerald-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
                             Fitur Cabang & POS Ritel Tak Terbatas
                         </li>
                         <li class="flex items-center gap-2">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4.5 w-4.5 text-emerald-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4.5 w-4.5 text-emerald-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
                             Modul Stok Gudang (IMEI) & Payroll
                         </li>
                     </ul>
@@ -184,26 +176,26 @@
                 const monthlyPrice = basePrice;
                 const yearlyPrice = Math.round(basePrice * 12 * 0.83); // 17% discount
             %>
-            <div class="clay-card rounded-3xl p-6 sm:p-8 flex flex-col justify-between relative group border-indigo-100">
-                <div class="absolute top-4 right-4 bg-indigo-50 text-indigo-600 border border-indigo-100 text-[9px] font-bold px-2 py-0.5 rounded-lg uppercase tracking-wider font-outfit">Sangat Populer</div>
+            <div class="clay-card rounded-3xl p-6 sm:p-8 flex flex-col justify-between relative group border-indigo-900/40">
+                <div class="absolute top-4 right-4 bg-indigo-950/50 text-indigo-400 border border-indigo-900/50 text-[9px] font-bold px-2 py-0.5 rounded-lg uppercase tracking-wider font-outfit">Sangat Populer</div>
                 
                 <div>
-                    <span class="text-[9px] font-bold bg-indigo-50 text-indigo-600 border border-indigo-100 px-3 py-1 rounded-full uppercase tracking-wider pl-1.5 font-outfit">Langganan Ritel</span>
-                    <h3 class="text-2xl font-black font-outfit mt-4 text-slate-800">Paket Bulanan</h3>
-                    <p class="text-xs text-slate-500 mt-1.5 leading-relaxed">Kelayakan operasional fleksibel dengan pembayaran per bulan berjalan.</p>
+                    <span class="text-[9px] font-bold bg-indigo-950/50 text-indigo-400 border border-indigo-900/50 px-3 py-1 rounded-full uppercase tracking-wider pl-1.5 font-outfit">Langganan Ritel</span>
+                    <h3 class="text-2xl font-black font-outfit mt-4 text-slate-100">Paket Bulanan</h3>
+                    <p class="text-xs text-slate-400 mt-1.5 leading-relaxed">Kelayakan operasional fleksibel dengan pembayaran per bulan berjalan.</p>
                     
                     <div class="my-6">
-                        <span class="text-3xl font-black text-indigo-600 font-outfit">Rp <%= monthlyPrice.toLocaleString('id-ID') %></span>
-                        <span class="text-slate-400 text-xs">/ Bulan</span>
+                        <span class="text-3xl font-black text-indigo-400 font-outfit">Rp <%= monthlyPrice.toLocaleString('id-ID') %></span>
+                        <span class="text-slate-500 text-xs">/ Bulan</span>
                     </div>
 
-                    <ul class="space-y-2.5 text-xs text-slate-550 border-t border-slate-100 pt-5">
+                    <ul class="space-y-2.5 text-xs text-slate-300 border-t border-slate-800 pt-5">
                         <li class="flex items-center gap-2">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4.5 w-4.5 text-emerald-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4.5 w-4.5 text-emerald-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
                             Seluruh Fitur Ritel iFinance Pro
                         </li>
                         <li class="flex items-center gap-2">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4.5 w-4.5 text-emerald-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4.5 w-4.5 text-emerald-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
                             Pencatatan Audit Trail Terperinci
                         </li>
                     </ul>
@@ -216,25 +208,25 @@
 
             <!-- Card 3: Yearly Plan -->
             <div class="clay-card rounded-3xl p-6 sm:p-8 flex flex-col justify-between relative group">
-                <div class="absolute top-4 right-4 bg-emerald-50 text-emerald-600 border border-emerald-100 text-[9px] font-bold px-2 py-0.5 rounded-lg uppercase tracking-wider font-outfit">Hemat 17%</div>
+                <div class="absolute top-4 right-4 bg-emerald-950/50 text-emerald-400 border border-emerald-900/50 text-[9px] font-bold px-2 py-0.5 rounded-lg uppercase tracking-wider font-outfit">Hemat 17%</div>
 
                 <div>
-                    <span class="text-[9px] font-bold bg-emerald-50 text-emerald-600 border border-emerald-100 px-3 py-1 rounded-full uppercase tracking-wider pl-1.5 font-outfit">Jangka Panjang</span>
-                    <h3 class="text-2xl font-black font-outfit mt-4 text-slate-800">Paket Tahunan</h3>
-                    <p class="text-xs text-slate-500 mt-1.5 leading-relaxed">Lisensi toko untuk 1 tahun penuh dengan penawaran harga paling hemat.</p>
+                    <span class="text-[9px] font-bold bg-emerald-950/50 text-emerald-400 border border-emerald-900/50 px-3 py-1 rounded-full uppercase tracking-wider pl-1.5 font-outfit">Jangka Panjang</span>
+                    <h3 class="text-2xl font-black font-outfit mt-4 text-slate-100">Paket Tahunan</h3>
+                    <p class="text-xs text-slate-400 mt-1.5 leading-relaxed">Lisensi toko untuk 1 tahun penuh dengan penawaran harga paling hemat.</p>
                     
                     <div class="my-6">
-                        <span class="text-3xl font-black text-emerald-600 font-outfit">Rp <%= yearlyPrice.toLocaleString('id-ID') %></span>
-                        <span class="text-slate-400 text-xs">/ Tahun</span>
+                        <span class="text-3xl font-black text-emerald-400 font-outfit">Rp <%= yearlyPrice.toLocaleString('id-ID') %></span>
+                        <span class="text-slate-500 text-xs">/ Tahun</span>
                     </div>
 
-                    <ul class="space-y-2.5 text-xs text-slate-550 border-t border-slate-100 pt-5">
+                    <ul class="space-y-2.5 text-xs text-slate-300 border-t border-slate-800 pt-5">
                         <li class="flex items-center gap-2">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4.5 w-4.5 text-emerald-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4.5 w-4.5 text-emerald-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
                             Lisensi Aktif 12 Bulan Penuh
                         </li>
                         <li class="flex items-center gap-2">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4.5 w-4.5 text-emerald-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4.5 w-4.5 text-emerald-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
                             Dukungan Teknis Prioritas SaaS
                         </li>
                     </ul>
@@ -250,10 +242,10 @@
         <div id="checkoutSection" class="max-w-2xl mx-auto clay-card rounded-3xl p-6 sm:p-8 hidden">
             <div class="flex justify-between items-start mb-6">
                 <div>
-                    <h3 class="text-lg font-black text-slate-800 font-outfit uppercase tracking-wider">Konfirmasi Pembayaran Langganan</h3>
+                    <h3 class="text-lg font-black text-slate-100 font-outfit uppercase tracking-wider">Konfirmasi Pembayaran Langganan</h3>
                     <p class="text-[10px] text-slate-400 mt-1">Selesaikan transfer dan unggah bukti pembayaran di bawah ini.</p>
                 </div>
-                <button onclick="hideCheckout()" class="text-slate-400 hover:text-slate-600">
+                <button onclick="hideCheckout()" class="text-slate-400 hover:text-slate-200">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
                 </button>
             </div>
@@ -264,20 +256,20 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <!-- Selected Plan -->
                     <div>
-                        <label class="block text-[10px] text-slate-500 font-bold mb-1.5 uppercase tracking-wider">Paket Dipilih</label>
-                        <input type="text" id="selectedPlanDisplay" readonly class="w-full p-4 rounded-xl clay-input text-slate-500 font-bold text-xs bg-slate-50 cursor-not-allowed">
+                        <label class="block text-[10px] text-slate-450 font-bold mb-1.5 uppercase tracking-wider">Paket Dipilih</label>
+                        <input type="text" id="selectedPlanDisplay" readonly class="w-full p-4 rounded-xl clay-input text-slate-300 font-bold text-xs bg-slate-900/60 cursor-not-allowed">
                     </div>
                     <!-- Total Amount Display -->
                     <div>
-                        <label class="block text-[10px] text-slate-500 font-bold mb-1.5 uppercase tracking-wider">Nominal Harus Ditransfer</label>
-                        <input type="text" id="totalAmountDisplay" readonly class="w-full p-4 rounded-xl clay-input text-emerald-600 font-black text-sm bg-slate-50 cursor-not-allowed">
+                        <label class="block text-[10px] text-slate-450 font-bold mb-1.5 uppercase tracking-wider">Nominal Harus Ditransfer</label>
+                        <input type="text" id="totalAmountDisplay" readonly class="w-full p-4 rounded-xl clay-input text-emerald-400 font-black text-sm bg-slate-900/60 cursor-not-allowed">
                     </div>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <!-- Promo Code input -->
                     <div>
-                        <label class="block text-[10px] text-slate-500 font-bold mb-1.5 uppercase tracking-wider">Kode Voucher / Promo (Opsional)</label>
+                        <label class="block text-[10px] text-slate-450 font-bold mb-1.5 uppercase tracking-wider">Kode Voucher / Promo (Opsional)</label>
                         <div class="flex gap-2">
                             <input type="text" name="promo_code" id="promoCodeInput" placeholder="Contoh: HEMAT50" value="<%= savedPromoCode %>" class="flex-grow p-4 rounded-xl clay-input uppercase text-xs">
                             <button type="button" onclick="applyPromoCode()" class="px-5 py-3.5 clay-btn-check rounded-2xl text-xs font-bold font-outfit uppercase transition">Gunakan</button>
@@ -285,16 +277,16 @@
                         <p id="promoFeedback" class="text-[10px] mt-1.5 pl-1.5 hidden"></p>
                     </div>
                     <!-- Bank details banner -->
-                    <div class="bg-indigo-50 border border-indigo-100 p-4 rounded-xl flex flex-col justify-center leading-tight">
-                        <p class="text-[9px] text-slate-400 font-bold uppercase tracking-wider">Rekening Transfer Langganan</p>
-                        <p class="font-black text-indigo-600 text-sm font-outfit mt-1"><%= saasSettings.bank_account_info %></p>
-                        <p class="text-[9px] text-slate-400 mt-0.5">Metode: Transfer ATM / M-Banking</p>
+                    <div class="bg-indigo-950/40 border border-indigo-900/40 p-4 rounded-xl flex flex-col justify-center leading-tight">
+                        <p class="text-[9px] text-slate-500 font-bold uppercase tracking-wider">Rekening Transfer Langganan</p>
+                        <p class="font-black text-indigo-400 text-sm font-outfit mt-1"><%= saasSettings.bank_account_info %></p>
+                        <p class="text-[9px] text-slate-500 mt-0.5">Metode: Transfer ATM / M-Banking</p>
                     </div>
                 </div>
 
                 <!-- Proof upload -->
                 <div>
-                    <label class="block text-[10px] text-slate-500 font-bold mb-1.5 uppercase tracking-wider">Unggah Bukti Pembayaran (JPG/PNG)</label>
+                    <label class="block text-[10px] text-slate-450 font-bold mb-1.5 uppercase tracking-wider">Unggah Bukti Pembayaran (JPG/PNG)</label>
                     <input type="file" name="payment_proof" accept="image/*" required class="w-full p-3.5 rounded-xl clay-input cursor-pointer font-bold text-slate-400 text-xs">
                 </div>
 

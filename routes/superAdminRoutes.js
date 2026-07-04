@@ -16,6 +16,15 @@ router.post('/super-admin/settings/update', isAuthenticated, hasRole(['super_adm
 router.post('/super-admin/promos/add', isAuthenticated, hasRole(['super_admin']), superAdminController.postAddPromo);
 router.post('/super-admin/promos/toggle', isAuthenticated, hasRole(['super_admin']), superAdminController.postTogglePromo);
 
+// Pengumuman Global (Broadcasts)
+router.get('/super-admin/broadcasts', isAuthenticated, hasRole(['super_admin']), superAdminController.getBroadcastsPage);
+router.post('/super-admin/broadcasts/add', isAuthenticated, hasRole(['super_admin']), superAdminController.postAddBroadcast);
+router.post('/super-admin/broadcasts/toggle', isAuthenticated, hasRole(['super_admin']), superAdminController.postToggleBroadcast);
+
+// Tiket Bantuan (Support Tickets)
+router.get('/super-admin/tickets', isAuthenticated, hasRole(['super_admin']), superAdminController.getTicketsPage);
+router.post('/super-admin/tickets/reply', isAuthenticated, hasRole(['super_admin']), superAdminController.postReplyTicket);
+
 // Impersonasi Toko (Login Sebagai Owner)
 router.post('/super-admin/companies/impersonate', isAuthenticated, hasRole(['super_admin']), superAdminController.postImpersonateCompany);
 router.get('/super-admin/impersonate/stop', isAuthenticated, superAdminController.stopImpersonating);

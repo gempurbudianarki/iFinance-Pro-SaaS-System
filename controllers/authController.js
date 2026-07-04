@@ -2,6 +2,25 @@ const db = require('../config/db');
 const bcrypt = require('bcryptjs');
 const AuditLog = require('../models/auditModel');
 
+// Self-migration for premium plan limits
+(async () => {
+    try {
+        const [columns] = await db.query("SHOW COLUMNS FROM companies LIKE 'plan_tier'");
+        if (columns.length === 0) {
+            console.log('📦 [DB Migration] Menambahkan kolom plan_tier, max_branches, dan max_employees ke tabel companies...');
+            await db.query(`
+                ALTER TABLE companies 
+                ADD COLUMN plan_tier ENUM('trial', 'basic', 'pro', 'enterprise') DEFAULT 'trial',
+                ADD COLUMN max_branches INT DEFAULT 1,
+                ADD COLUMN max_employees INT DEFAULT 2
+            `);
+            console.log('✅ [DB Migration] Kolom premium limits berhasil ditambahkan ke tabel companies.');
+        }
+    } catch (err) {
+        console.error('❌ [DB Migration] Gagal menjalankan migrasi premium limits:', err.message);
+    }
+})();
+
 // GET /welcome — Halaman selamat datang (hanya untuk tamu/belum login)
 exports.getWelcome = (req, res) => {
     if (req.session && req.session.userId) {
@@ -52,7 +71,7 @@ exports.postLogin = async (req, res) => {
             req.session.showWelcome = true;
 
             // Audit Log
-            AuditLog.log(user.id, user.name, user.role, 'User Login', `Berhasil masuk ke sistem. Peran: ${user.role}`, req.ip);
+            AuditLog.log(user.id, user.name, user.role, 'User Login', `Berhasil masuk ke sistem. Peran: ${user.role}`, req.ip, user.company_id);
 
             res.redirect('/');
         });
@@ -75,7 +94,7 @@ exports.logout = (req, res) => {
     const userName = req.session.userName;
     const userRole = req.session.userRole;
     
-    AuditLog.log(userId, userName, userRole, 'User Logout', 'Keluar dari sistem.', req.ip);
+    AuditLog.log(userId, userName, userRole, 'User Logout', 'Keluar dari sistem.', req.ip, req.session.companyId);
 
     req.session.destroy(() => {
         res.clearCookie('connect.sid');
@@ -93,31 +112,45 @@ exports.getRegisterTenant = (req, res) => {
 
 // POST /auth/register-tenant - Proses registrasi tenant baru
 exports.postRegisterTenant = async (req, res) => {
+    const connection = await db.getConnection();
     try {
         const { company_name, owner_name, email, password, promo_code } = req.body;
 
         // 1. Cek keunikan email secara global
-        const [existingUser] = await db.query('SELECT id FROM users WHERE email = ?', [email.trim().toLowerCase()]);
+        const [existingUser] = await connection.query('SELECT id FROM users WHERE email = ?', [email.trim().toLowerCase()]);
         if (existingUser.length > 0) {
+            connection.release();
             return res.render('register-tenant', { error: 'Email sudah terdaftar di sistem. Harap gunakan email lain.' });
         }
 
+        // Mulai transaksi database
+        await connection.beginTransaction();
+
         // 2. Buat perusahaan dengan status 'pending_payment'
-        const [compResult] = await db.query(
+        const [compResult] = await connection.query(
             "INSERT INTO companies (name, sub_status, sub_expires_at, grace_period_until, trial_claimed) VALUES (?, 'pending_payment', NULL, NULL, 0)",
             [company_name.trim()]
         );
         const companyId = compResult.insertId;
 
+        // 2.5. Buat Cabang Utama secara otomatis (Auto-Provisioning default branch)
+        await connection.query(
+            "INSERT INTO branches (company_id, name, location, address) VALUES (?, 'Cabang Utama', 'Pusat', 'Alamat Kantor Utama')",
+            [companyId]
+        );
+
         // 3. Enkripsi Password & Buat User Owner
         const salt = await bcrypt.genSalt(10);
         const hashedPassword = await bcrypt.hash(password, salt);
 
-        const [userResult] = await db.query(
+        const [userResult] = await connection.query(
             "INSERT INTO users (company_id, name, email, password, role, branch_id) VALUES (?, ?, ?, ?, 'owner', NULL)",
             [companyId, owner_name.trim(), email.trim().toLowerCase(), hashedPassword]
         );
         const userId = userResult.insertId;
+
+        await connection.commit();
+        connection.release();
 
         // 4. Set session untuk log in langsung
         req.session.userId = userId;
@@ -133,6 +166,12 @@ exports.postRegisterTenant = async (req, res) => {
         // 5. Redirect ke halaman pemilihan paket
         res.redirect('/select-plan');
     } catch (error) {
+        try {
+            await connection.rollback();
+        } catch (rollErr) {
+            // Ignore rollback errors if transaction hasn't started or connection already released
+        }
+        connection.release();
         console.error('[postRegisterTenant Error]', error.message);
         res.render('register-tenant', { error: 'Terjadi kesalahan internal saat mendaftarkan toko Anda: ' + error.message });
     }

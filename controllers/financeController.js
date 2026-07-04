@@ -10,6 +10,10 @@ const AuditLog = require('../models/auditModel');
 exports.getDashboardPage = async (req, res) => {
     try {
         const userRole = req.session.userRole;
+        const showWelcome = req.session.showWelcome || false;
+        if (showWelcome) {
+            req.session.showWelcome = false;
+        }
         const userBranchId = req.session.branchId;
         const companyId = req.session.companyId;
         
@@ -116,6 +120,7 @@ exports.getDashboardPage = async (req, res) => {
             branches,
             selectedBranch: branchId,
             currentFilter: timeFilter,
+            showWelcome,
             user: { 
                 name: req.session.userName || 'Owner Utama', 
                 role: req.session.userRole || 'owner', 
@@ -171,7 +176,28 @@ exports.createProduct = async (req, res) => {
             return res.status(400).send('Gagal: Harga jual toko tidak boleh lebih rendah dari harga modal beli.');
         }
 
+        // Security check: Verify branch belongs to the company
+        const [branchCheck] = await db.query(
+            'SELECT id FROM branches WHERE id = ? AND company_id = ?',
+            [branch_id, companyId]
+        );
+        if (branchCheck.length === 0) {
+            return res.status(403).send('Akses ditolak: Cabang tidak terdaftar di perusahaan Anda.');
+        }
+
         await Finance.addProduct(companyId, branch_id, model_name, variant, cost_price, selling_price, stock);
+
+        // Audit Log
+        AuditLog.log(
+            req.session.userId,
+            req.session.userName,
+            req.session.userRole,
+            'Product Created',
+            `Menambahkan produk baru: ${model_name} ${variant} (${stock} unit) dengan harga modal Rp ${parseFloat(cost_price).toLocaleString('id-ID')} dan harga jual Rp ${parseFloat(selling_price).toLocaleString('id-ID')}`,
+            req.ip,
+            companyId
+        );
+
         res.redirect('/finance');
     } catch (error) { 
         res.status(500).send("Gagal menambah data produk gudang: " + error.message); 
@@ -179,12 +205,24 @@ exports.createProduct = async (req, res) => {
 };
 
 exports.addIncome = async (req, res) => {
+    const connection = await db.getConnection();
     try {
+        await connection.beginTransaction();
+
         let { branch_id, employee_id, cart_data } = req.body;
         const companyId = req.session.companyId;
 
         if (req.session.userRole !== 'owner') {
             branch_id = req.session.branchId;
+        }
+
+        // Security check: Verify branch belongs to the company
+        const [branchCheck] = await connection.query(
+            'SELECT id FROM branches WHERE id = ? AND company_id = ?',
+            [branch_id, companyId]
+        );
+        if (branchCheck.length === 0) {
+            throw new Error('Akses ditolak: Cabang tidak terdaftar di perusahaan Anda.');
         }
 
         let items = [];
@@ -199,7 +237,7 @@ exports.addIncome = async (req, res) => {
         }
 
         if (items.length === 0) {
-            return res.status(400).send('Keranjang belanja kosong.');
+            throw new Error('Keranjang belanja kosong.');
         }
 
         const invoiceNumber = `INV-${Date.now()}-${Math.floor(100 + Math.random() * 900)}`;
@@ -207,9 +245,9 @@ exports.addIncome = async (req, res) => {
         // Verify all items first before writing to database (transactional safety)
         for (const item of items) {
             const { product_id } = item;
-            const [prodRows] = await db.query('SELECT branch_id FROM products WHERE id = ? AND company_id = ?', [product_id, companyId]);
+            const [prodRows] = await connection.query('SELECT branch_id FROM products WHERE id = ? AND company_id = ?', [product_id, companyId]);
             if (prodRows.length === 0 || prodRows[0].branch_id !== parseInt(branch_id)) {
-                return res.status(403).send(`Akses ditolak: Produk ID ${product_id} tidak terdaftar di cabang tersebut.`);
+                throw new Error(`Akses ditolak: Produk ID ${product_id} tidak terdaftar di cabang tersebut.`);
             }
         }
 
@@ -217,14 +255,14 @@ exports.addIncome = async (req, res) => {
         for (const item of items) {
             const { product_id, quantity, imei } = item;
             
-            const [prodRows] = await db.query('SELECT cost_price, selling_price, model_name, variant FROM products WHERE id = ? AND company_id = ?', [product_id, companyId]);
+            const [prodRows] = await connection.query('SELECT cost_price, selling_price, model_name, variant FROM products WHERE id = ? AND company_id = ?', [product_id, companyId]);
             const product = prodRows[0];
             const totalSellingPrice = product.selling_price * quantity;
             const totalCostPrice = product.cost_price * quantity;
             const profit = totalSellingPrice - totalCostPrice;
 
             // Insert single income record linked by invoiceNumber
-            const [incomeResult] = await db.query(
+            const [incomeResult] = await connection.query(
                 `INSERT INTO incomes (company_id, branch_id, product_id, invoice_number, quantity, total_selling_price, total_cost_price, profit, employee_id) 
                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
                 [companyId, branch_id, product_id, invoiceNumber, quantity, totalSellingPrice, totalCostPrice, profit, employee_id || null]
@@ -233,13 +271,13 @@ exports.addIncome = async (req, res) => {
             const incomeId = incomeResult.insertId;
 
             // Decrement stock
-            await db.query('UPDATE products SET stock = stock - ? WHERE id = ? AND company_id = ?', [quantity, product_id, companyId]);
+            await connection.query('UPDATE products SET stock = stock - ? WHERE id = ? AND company_id = ?', [quantity, product_id, companyId]);
 
             // Update IMEI items
             if (imei && imei.trim().length > 0) {
                 const imeiList = imei.split(',').map(i => i.trim()).filter(i => i.length > 0);
                 for (const singleImei of imeiList) {
-                    await db.query(
+                    await connection.query(
                         'UPDATE product_items SET status = \'Sold\', income_id = ? WHERE imei = ? AND product_id = ?',
                         [incomeId, singleImei, product_id]
                     );
@@ -258,10 +296,14 @@ exports.addIncome = async (req, res) => {
             );
         }
 
+        await connection.commit();
         res.redirect(req.session.userRole === 'employee' ? '/finance/cashier' : '/'); 
     } catch (error) { 
+        await connection.rollback();
         console.error('[addIncome Error]', error.message);
         res.status(500).send("Gagal input nota penjualan kasir: " + error.message); 
+    } finally {
+        connection.release();
     }
 };
 
@@ -273,7 +315,29 @@ exports.addExpense = async (req, res) => {
         if (req.session.userRole !== 'owner') {
             branch_id = req.session.branchId;
         }
+
+        // Security check: Verify branch belongs to the company
+        const [branchCheck] = await db.query(
+            'SELECT id FROM branches WHERE id = ? AND company_id = ?',
+            [branch_id, companyId]
+        );
+        if (branchCheck.length === 0) {
+            return res.status(403).send('Akses ditolak: Cabang tidak terdaftar di perusahaan Anda.');
+        }
+
         await Finance.addExpense(companyId, branch_id, category, amount, description);
+
+        // Audit Log
+        AuditLog.log(
+            req.session.userId,
+            req.session.userName,
+            req.session.userRole,
+            'Expense Added',
+            `Mencatat pengeluaran kategori ${category} senilai Rp ${parseFloat(amount).toLocaleString('id-ID')}: ${description}`,
+            req.ip,
+            companyId
+        );
+
         res.redirect('/finance');
     } catch (error) { 
         res.status(500).send("Gagal input beban biaya pengeluaran: " + error.message); 
@@ -303,6 +367,18 @@ exports.editProduct = async (req, res) => {
         }
 
         await Finance.updateProduct(companyId, id, model_name, variant, cost_price, selling_price, stock);
+
+        // Audit Log
+        AuditLog.log(
+            req.session.userId,
+            req.session.userName,
+            req.session.userRole,
+            'Product Updated',
+            `Memperbarui produk ID ${id}: ${model_name} ${variant} (Stok: ${stock}, Modal: Rp ${parseFloat(cost_price).toLocaleString('id-ID')}, Jual: Rp ${parseFloat(selling_price).toLocaleString('id-ID')})`,
+            req.ip,
+            companyId
+        );
+
         res.redirect('/finance');
     } catch (error) { 
         res.status(500).send("Gagal memperbarui data produk: " + error.message); 
@@ -323,6 +399,18 @@ exports.removeProduct = async (req, res) => {
         }
 
         await Finance.deleteProduct(companyId, id);
+
+        // Audit Log
+        AuditLog.log(
+            req.session.userId,
+            req.session.userName,
+            req.session.userRole,
+            'Product Deleted',
+            `Menghapus produk ID ${id}`,
+            req.ip,
+            companyId
+        );
+
         res.redirect('/finance');
     } catch (error) { 
         res.status(500).send("Gagal menghapus produk gudang: " + error.message); 
@@ -343,6 +431,18 @@ exports.editExpense = async (req, res) => {
         }
 
         await Finance.updateExpense(companyId, id, category, amount, description);
+
+        // Audit Log
+        AuditLog.log(
+            req.session.userId,
+            req.session.userName,
+            req.session.userRole,
+            'Expense Updated',
+            `Memperbarui pengeluaran ID ${id}: Kategori ${category}, Nominal Rp ${parseFloat(amount).toLocaleString('id-ID')}`,
+            req.ip,
+            companyId
+        );
+
         res.redirect('/finance');
     } catch (error) { 
         res.status(500).send("Gagal memperbarui data pengeluaran: " + error.message); 
@@ -363,6 +463,18 @@ exports.removeExpense = async (req, res) => {
         }
 
         await Finance.deleteExpense(companyId, id);
+
+        // Audit Log
+        AuditLog.log(
+            req.session.userId,
+            req.session.userName,
+            req.session.userRole,
+            'Expense Deleted',
+            `Menghapus pengeluaran ID ${id}`,
+            req.ip,
+            companyId
+        );
+
         res.redirect('/finance');
     } catch (error) { 
         res.status(500).send("Gagal menghapus data pengeluaran: " + error.message); 
@@ -404,10 +516,32 @@ exports.addEmployee = async (req, res) => {
         if (req.session.userRole !== 'owner') {
             branch_id = req.session.branchId;
         }
+
+        // Security check: Verify branch belongs to the company
+        const [branchCheck] = await db.query(
+            'SELECT id FROM branches WHERE id = ? AND company_id = ?',
+            [branch_id, companyId]
+        );
+        if (branchCheck.length === 0) {
+            return res.status(403).send('Akses ditolak: Cabang tidak terdaftar di perusahaan Anda.');
+        }
+
         await db.query(
             'INSERT INTO employees (company_id, branch_id, name, position, salary, salary_status) VALUES (?, ?, ?, ?, ?, \'Belum Dibayar\')', 
             [companyId, branch_id, name, position, salary]
         );
+
+        // Audit Log
+        AuditLog.log(
+            req.session.userId,
+            req.session.userName,
+            req.session.userRole,
+            'Employee Registered',
+            `Mendaftarkan staf baru: ${name} (${position}) dengan gaji pokok Rp ${parseFloat(salary).toLocaleString('id-ID')}`,
+            req.ip,
+            companyId
+        );
+
         res.redirect('/finance/employees');
     } catch (error) { 
         res.status(500).send("Gagal menambah data karyawan baru: " + error.message); 
@@ -431,6 +565,18 @@ exports.editEmployee = async (req, res) => {
         }
 
         await Finance.updateEmployee(companyId, id, branch_id, name, position, salary);
+
+        // Audit Log
+        AuditLog.log(
+            req.session.userId,
+            req.session.userName,
+            req.session.userRole,
+            'Employee Updated',
+            `Memperbarui profil staf ID ${id}: Nama=${name}, Posisi=${position}, Gaji=Rp ${parseFloat(salary).toLocaleString('id-ID')}`,
+            req.ip,
+            companyId
+        );
+
         res.redirect('/finance/employees');
     } catch (error) { 
         res.status(500).send("Gagal memperbarui data profil staf: " + error.message); 
@@ -451,6 +597,18 @@ exports.removeEmployee = async (req, res) => {
         }
 
         await Finance.deleteEmployee(companyId, id);
+
+        // Audit Log
+        AuditLog.log(
+            req.session.userId,
+            req.session.userName,
+            req.session.userRole,
+            'Employee Removed',
+            `Menghapus staf ID ${id} (${empRows[0].name})`,
+            req.ip,
+            companyId
+        );
+
         res.redirect('/finance/employees');
     } catch (error) { 
         res.status(500).send("Gagal menghapus staf karyawan: " + error.message); 
@@ -458,22 +616,42 @@ exports.removeEmployee = async (req, res) => {
 };
 
 exports.processSalary = async (req, res) => {
+    const connection = await db.getConnection();
     try {
+        await connection.beginTransaction();
+
         const { employee_id, period_month } = req.body;
         const companyId = req.session.companyId;
         
-        const [empRows] = await db.query('SELECT branch_id FROM employees WHERE id = ? AND company_id = ?', [employee_id, companyId]);
+        const [empRows] = await connection.query('SELECT branch_id FROM employees WHERE id = ? AND company_id = ?', [employee_id, companyId]);
         if (empRows.length === 0) {
-            return res.status(404).send('Karyawan tidak ditemukan.');
+            throw new Error('Karyawan tidak ditemukan.');
         }
         if (req.session.userRole !== 'owner' && empRows[0].branch_id !== req.session.branchId) {
-            return res.status(403).send('Akses ditolak: Anda tidak memiliki wewenang untuk memproses gaji karyawan cabang lain.');
+            throw new Error('Akses ditolak: Anda tidak memiliki wewenang untuk memproses gaji karyawan cabang lain.');
         }
 
-        await Finance.payEmployeeSalary(companyId, employee_id, period_month);
+        await Finance.payEmployeeSalary(companyId, employee_id, period_month, connection);
+
+        await connection.commit();
+
+        // Audit Log
+        AuditLog.log(
+            req.session.userId,
+            req.session.userName,
+            req.session.userRole,
+            'Salary Processed',
+            `Membayarkan payroll gaji staf ID ${employee_id} untuk periode ${period_month}`,
+            req.ip,
+            companyId
+        );
+
         res.redirect('/finance/employees');
     } catch (error) { 
+        await connection.rollback();
         res.status(500).send("Gagal memproses konfirmasi pembayaran gaji: " + error.message); 
+    } finally {
+        connection.release();
     }
 };
 
@@ -670,5 +848,34 @@ exports.exportExcel = async (req, res) => {
         res.end();
     } catch (error) { 
         res.status(500).send("Gagal mengekspor laporan excel terformat: " + error.message); 
+    }
+};
+
+exports.getSupportPage = async (req, res) => {
+    try {
+        const companyId = req.session.companyId;
+        const [tickets] = await db.query(
+            'SELECT * FROM support_tickets WHERE company_id = ? ORDER BY created_at DESC',
+            [companyId]
+        );
+        res.render('finance/support', { tickets });
+    } catch (error) {
+        res.status(500).send("Gagal memuat halaman tiket bantuan: " + error.message);
+    }
+};
+
+exports.postAddSupportTicket = async (req, res) => {
+    try {
+        const companyId = req.session.companyId;
+        const userName = req.session.userName;
+        const { subject, message } = req.body;
+        
+        await db.query(
+            'INSERT INTO support_tickets (company_id, user_name, subject, message, status) VALUES (?, ?, ?, ?, "open")',
+            [companyId, userName, subject, message]
+        );
+        res.redirect('/finance/support');
+    } catch (error) {
+        res.status(500).send("Gagal mengirimkan tiket bantuan: " + error.message);
     }
 };

@@ -176,7 +176,7 @@ exports.postSelectTrial = async (req, res) => {
         gracePeriod.setDate(gracePeriod.getDate() + 3);
 
         await db.query(
-            "UPDATE companies SET sub_status = 'active', sub_expires_at = ?, grace_period_until = ?, trial_claimed = 1 WHERE id = ?",
+            "UPDATE companies SET sub_status = 'active', sub_expires_at = ?, grace_period_until = ?, trial_claimed = 1, plan_tier = 'trial', max_branches = 1, max_employees = 2 WHERE id = ?",
             [subExpiresAt, gracePeriod, companyId]
         );
 

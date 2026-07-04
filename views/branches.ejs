@@ -1,111 +1,146 @@
 <%- include('layouts/header') %>
 
-<!-- Page Title -->
-<div class="mb-8 relative z-10">
-    <h2 class="text-3xl font-black text-slate-800 tracking-tight font-outfit">Manajemen Jaringan Cabang</h2>
-    <p class="text-slate-500 text-xs mt-1">Daftarkan ruko outlet baru, ubah rincian alamat geolokasi, atau hapus penempatan toko ritel.</p>
+<!-- Page Header -->
+<div class="mb-8 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+    <div>
+        <div class="flex items-center gap-2 mb-2">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-sky-50 border border-sky-100 text-sky-600 text-[9px] font-black uppercase tracking-wider font-outfit">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" /></svg>
+                Jaringan Ritel
+            </span>
+        </div>
+        <h2 class="text-2xl font-black text-slate-800 tracking-tight font-outfit leading-none">Manajemen Jaringan Cabang</h2>
+        <p class="text-xs text-slate-400 mt-1.5 font-medium">Kelola semua cabang ruko ritel — tambah lokasi baru atau hapus cabang yang sudah tutup.</p>
+    </div>
+    <span class="px-3 py-1.5 bg-white/80 rounded-xl border border-slate-100 text-[9px] font-black text-slate-500 font-outfit shadow-sm"><%= branches.length %> cabang aktif</span>
 </div>
 
-<!-- Forms & Table Grid -->
-<div class="grid grid-cols-1 lg:grid-cols-3 gap-8 relative z-10">
-    
-    <!-- Registration Form -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+    <!-- Branch Registration Form (Owner only) -->
     <% if (user.role === 'owner') { %>
-    <div class="clay-card p-6 h-fit">
-        <h3 class="text-xs font-bold mb-5 text-blue-600 flex items-center gap-2 font-outfit uppercase tracking-wider">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" /></svg>
-            Resmikan Cabang Baru
-        </h3>
-        
-        <form action="/branches/add" method="POST" class="space-y-4 text-xs">
-            <div>
-                <label class="block text-slate-500 font-bold mb-1 pl-1.5 uppercase tracking-wider text-[10px]">Nama Cabang / Toko</label>
-                <input type="text" name="name" placeholder="Contoh: iFinance - Cabang Surabaya" required class="w-full p-3.5 clay-input text-xs">
-            </div>
-            <div>
-                <label class="block text-slate-500 font-bold mb-1 pl-1.5 uppercase tracking-wider text-[10px]">Alamat Domisili Ruko</label>
-                <input type="text" name="location" placeholder="Contoh: Jl. Basuki Rahmat No. 12" required class="w-full p-3.5 clay-input text-xs">
-            </div>
-            <button type="submit" class="w-full py-3.5 clay-btn clay-blue text-xs uppercase tracking-wider mt-4">Daftarkan Cabang</button>
-        </form>
+    <div>
+        <div class="clay-card rounded-3xl p-6 sticky top-24">
+            <h3 class="text-xs font-black text-slate-700 uppercase tracking-wider font-outfit flex items-center gap-2.5 mb-5">
+                <span class="w-7 h-7 flex items-center justify-center bg-sky-100 text-sky-600 rounded-xl">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" /></svg>
+                </span>
+                Tambah Cabang Baru
+            </h3>
+            <form action="/branches/add" method="POST" class="space-y-4 text-xs">
+                <div>
+                    <label class="block text-slate-500 font-bold mb-1.5 uppercase tracking-wider text-[9px]">Nama Cabang / Toko</label>
+                    <input type="text" name="name" placeholder="Contoh: iFinance — Cabang Surabaya" required class="w-full p-3.5 clay-input rounded-2xl">
+                </div>
+                <div>
+                    <label class="block text-slate-500 font-bold mb-1.5 uppercase tracking-wider text-[9px]">Alamat Lengkap</label>
+                    <input type="text" name="location" placeholder="Contoh: Jl. Basuki Rahmat No. 12, Surabaya" required class="w-full p-3.5 clay-input rounded-2xl">
+                </div>
+                <button type="submit" class="cursor-pointer w-full py-3 bg-sky-600 hover:bg-sky-700 text-white font-black rounded-xl transition-all text-[9px] uppercase font-outfit tracking-wider shadow-sm">
+                    Resmikan Cabang
+                </button>
+            </form>
+        </div>
     </div>
     <% } %>
 
-    <!-- Active Branches Table -->
-    <div class="<%= user.role === 'owner' ? 'lg:col-span-2' : 'lg:col-span-3' %> clay-card p-6">
-        <h3 class="text-xs font-bold mb-4 text-emerald-600 uppercase tracking-wider font-outfit">Jaringan Ritel Aktif</h3>
-        <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs border-collapse">
-                <thead>
-                    <tr class="border-b-2 border-slate-100 text-slate-400 font-outfit">
-                        <th class="pb-3 pl-2">ID</th>
-                        <th class="pb-3">Nama Jaringan Cabang</th>
-                        <th class="pb-3">Lokasi Alamat Ruko</th>
-                        <% if (user.role === 'owner') { %>
-                            <th class="pb-3 text-center">Aksi</th>
-                        <% } %>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-100 text-slate-700">
-                    <% if (branches.length === 0) { %>
-                        <tr>
-                            <td colspan="<%= user.role === 'owner' ? 4 : 3 %>" class="py-6 text-center text-slate-500 italic">Belum ada jaringan cabang toko yang didaftarkan ke sistem ini.</td>
-                        </tr>
-                    <% } else { %>
-                        <% branches.forEach(br => { %>
-                            <tr class="hover:bg-slate-50/50 transition">
-                                <td class="py-3.5 pl-2 font-bold text-slate-400 font-outfit">#<%= br.id %></td>
-                                <td class="py-3.5 font-bold text-slate-800 font-outfit"><%= br.name %></td>
-                                <td class="py-3.5 text-slate-500 font-medium"><%= br.location %></td>
-                                <% if (user.role === 'owner') { %>
-                                <td class="py-3.5 text-center">
-                                    <div class="inline-flex gap-1.5">
-                                        <button onclick="openBranchModal('<%= br.id %>', '<%= br.name %>', '<%= br.location %>')" class="bg-blue-500/10 text-blue-600 hover:bg-blue-500 hover:text-white px-2.5 py-1 rounded-lg border border-blue-500/20 transition text-[10px] font-bold cursor-pointer">Ubah</button>
-                                        <a href="/branches/delete/<%= br.id %>" onclick="return confirm('Peringatan Krusial! Menghapus cabang akan berdampak pada relasi data stok produk dan karyawan di cabang ini. Apakah Anda yakin ingin menghapus cabang?')" class="bg-red-500/10 text-red-600 hover:bg-red-500 hover:text-white px-2.5 py-1 rounded-lg border border-red-500/20 transition text-[10px] font-bold cursor-pointer">Hapus</a>
-                                    </div>
-                                </td>
-                                <% } %>
-                            </tr>
-                        <% }) %>
-                    <% } %>
-                </tbody>
-            </table>
+    <!-- Branch List -->
+    <div class="<%= user.role === 'owner' ? 'lg:col-span-2' : 'lg:col-span-3' %>">
+        <div class="clay-card rounded-3xl p-6">
+            <h3 class="text-xs font-black text-slate-700 uppercase tracking-wider font-outfit flex items-center gap-2.5 mb-5">
+                <span class="w-7 h-7 flex items-center justify-center bg-emerald-100 text-emerald-600 rounded-xl">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" /></svg>
+                </span>
+                Peta Jaringan Ritel Aktif
+            </h3>
+
+            <% if (branches.length === 0) { %>
+                <div class="py-14 flex flex-col items-center gap-3 text-slate-300">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-12 h-12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5" /></svg>
+                    <div class="text-center">
+                        <p class="text-xs font-bold text-slate-400">Belum ada cabang terdaftar</p>
+                        <p class="text-[10px] text-slate-300 mt-1">Tambahkan cabang pertama bisnis Anda.</p>
+                    </div>
+                </div>
+            <% } else { %>
+                <div class="space-y-3">
+                    <% branches.forEach((branch, idx) => { %>
+                        <div class="flex flex-col sm:flex-row sm:items-center gap-3 p-4 rounded-2xl bg-slate-50/70 border border-slate-200/50 hover:bg-white hover:shadow-sm transition-all duration-200 group">
+                            
+                            <div class="w-10 h-10 shrink-0 rounded-2xl bg-gradient-to-br from-sky-100 to-sky-200 flex items-center justify-center text-sky-700 font-black text-sm font-outfit border border-sky-100 shadow-sm">
+                                <%= idx + 1 %>
+                            </div>
+                            
+                            <div class="flex-1 min-w-0">
+                                <p class="font-black text-slate-800 font-outfit text-sm leading-none"><%= branch.name %></p>
+                                <p class="text-[10px] text-slate-400 font-medium mt-1 flex items-center gap-1">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                                    <%= branch.location %>
+                                </p>
+                            </div>
+                            
+                            <% if (user.role === 'owner') { %>
+                                <div class="flex items-center gap-2 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+                                    <button onclick="openEditBranch('<%= branch.id %>', '<%= branch.name.replace(/'/g, "\\'") %>', '<%= branch.location.replace(/'/g, "\\'") %>')" 
+                                        class="cursor-pointer text-indigo-600 hover:text-indigo-800 bg-indigo-50 hover:bg-indigo-100 border border-indigo-100 p-2 rounded-xl transition-all">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
+                                    </button>
+                                    <a href="/branches/delete/<%= branch.id %>" onclick="return confirm('Yakin hapus cabang <%= branch.name %>? Semua data stok dan transaksi akan ikut terhapus.')" 
+                                        class="cursor-pointer text-rose-600 hover:text-rose-800 bg-rose-50 hover:bg-rose-100 border border-rose-100 p-2 rounded-xl transition-all">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                                    </a>
+                                </div>
+                            <% } %>
+
+                        </div>
+                    <% }) %>
+                </div>
+            <% } %>
         </div>
     </div>
+
 </div>
 
-<!-- Modal Update Branch -->
-<div id="branchModal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm hidden flex items-center justify-center z-50 p-4">
-    <div class="clay-card max-w-md w-full p-6 space-y-4 relative overflow-hidden">
-        <h3 class="text-sm font-bold text-blue-600 font-outfit">📝 Perbarui Informasi Cabang Ritel</h3>
+<!-- Edit Branch Modal -->
+<% if (user.role === 'owner') { %>
+<div id="editBranchModal" class="fixed inset-0 bg-black/30 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="clay-card rounded-3xl p-6 w-full max-w-md">
+        <div class="flex items-center justify-between mb-5">
+            <h3 class="text-xs font-black text-slate-700 uppercase tracking-wider font-outfit">Edit Data Cabang</h3>
+            <button onclick="closeEditBranch()" class="cursor-pointer w-7 h-7 flex items-center justify-center rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500 transition-all">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+            </button>
+        </div>
         <form action="/branches/edit" method="POST" class="space-y-4 text-xs">
             <input type="hidden" name="id" id="editBranchId">
             <div>
-                <label class="block text-slate-500 font-bold mb-1 pl-1.5 uppercase tracking-wider text-[10px]">Nama Cabang / Toko</label>
-                <input type="text" name="name" id="editBranchName" required class="w-full p-3 clay-input">
+                <label class="block text-slate-500 font-bold mb-1.5 uppercase tracking-wider text-[9px]">Nama Cabang</label>
+                <input type="text" name="name" id="editBranchName" required class="w-full p-3.5 clay-input rounded-2xl">
             </div>
             <div>
-                <label class="block text-slate-500 font-bold mb-1 pl-1.5 uppercase tracking-wider text-[10px]">Alamat Domisili Ruko</label>
-                <input type="text" name="location" id="editBranchLocation" required class="w-full p-3 clay-input">
+                <label class="block text-slate-500 font-bold mb-1.5 uppercase tracking-wider text-[9px]">Alamat Cabang</label>
+                <input type="text" name="location" id="editBranchLocation" required class="w-full p-3.5 clay-input rounded-2xl">
             </div>
-            <div class="flex justify-end space-x-2 pt-2">
-                <button type="button" onclick="closeBranchModal()" class="bg-slate-100 border border-slate-200 text-slate-600 font-bold px-4 py-2.5 rounded-xl cursor-pointer">Batal</button>
-                <button type="submit" class="clay-btn clay-blue px-4 py-2.5 rounded-xl">Simpan Perubahan</button>
+            <div class="flex gap-3 pt-2">
+                <button type="button" onclick="closeEditBranch()" class="cursor-pointer flex-1 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-black rounded-xl transition-all text-[9px] uppercase font-outfit">Batal</button>
+                <button type="submit" class="cursor-pointer flex-1 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-black rounded-xl transition-all text-[9px] uppercase font-outfit shadow-sm">Simpan</button>
             </div>
         </form>
     </div>
 </div>
-
 <script>
-    function openBranchModal(id, name, location) {
+    function openEditBranch(id, name, location) {
         document.getElementById('editBranchId').value = id;
         document.getElementById('editBranchName').value = name;
         document.getElementById('editBranchLocation').value = location;
-        document.getElementById('branchModal').classList.remove('hidden');
+        document.getElementById('editBranchModal').classList.remove('hidden');
+        document.getElementById('editBranchModal').classList.add('flex');
     }
-    function closeBranchModal() {
-        document.getElementById('branchModal').classList.add('hidden');
+    function closeEditBranch() {
+        document.getElementById('editBranchModal').classList.add('hidden');
+        document.getElementById('editBranchModal').classList.remove('flex');
     }
 </script>
+<% } %>
 
 <%- include('layouts/footer') %>

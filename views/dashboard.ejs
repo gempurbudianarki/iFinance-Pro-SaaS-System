@@ -235,7 +235,7 @@
         .catch(err => console.error("Gagal memuat data filter grafik:", err));
     }
 
-    // Canvas Chart.js Light Claymorphism Customization
+    // Canvas Chart.js Dark Mode Customization
     function renderChartInstance(labels, incomeData, expenseData) {
         const canvas = document.getElementById('tradingFinansialChart');
         if (!canvas) return;
@@ -245,14 +245,14 @@
             tradingChart.destroy();
         }
 
-        // Custom Soft Pastel Gradient Fills (Light Mode)
+        // Custom Soft Pastel Gradient Fills (Dark Mode)
         const incG = ctx.createLinearGradient(0, 0, 0, 250);
-        incG.addColorStop(0, 'rgba(16, 185, 129, 0.2)');
-        incG.addColorStop(1, 'rgba(16, 185, 129, 0.02)');
+        incG.addColorStop(0, 'rgba(34, 197, 94, 0.25)');
+        incG.addColorStop(1, 'rgba(34, 197, 94, 0.01)');
         
         const expG = ctx.createLinearGradient(0, 0, 0, 250);
-        expG.addColorStop(0, 'rgba(244, 63, 94, 0.2)');
-        expG.addColorStop(1, 'rgba(244, 63, 94, 0.02)');
+        expG.addColorStop(0, 'rgba(244, 63, 94, 0.25)');
+        expG.addColorStop(1, 'rgba(244, 63, 94, 0.01)');
 
         tradingChart = new Chart(ctx, {
             type: 'line',
@@ -262,30 +262,30 @@
                     { 
                         label: 'Total Omset',
                         data: incomeData, 
-                        borderColor: '#10b981', 
-                        borderWidth: 4, 
+                        borderColor: '#22c55e', 
+                        borderWidth: 3.5, 
                         fill: true, 
                         backgroundColor: incG, 
                         tension: 0.4, 
-                        pointRadius: 5,
-                        pointBackgroundColor: '#10b981',
-                        pointBorderColor: '#ffffff',
-                        pointBorderWidth: 3,
-                        pointHoverRadius: 7
+                        pointRadius: 4,
+                        pointBackgroundColor: '#22c55e',
+                        pointBorderColor: '#0f172a',
+                        pointBorderWidth: 2.5,
+                        pointHoverRadius: 6
                     },
                     { 
                         label: 'Total Biaya',
                         data: expenseData, 
                         borderColor: '#f43f5e', 
-                        borderWidth: 4, 
+                        borderWidth: 3.5, 
                         fill: true, 
                         backgroundColor: expG, 
                         tension: 0.4, 
-                        pointRadius: 5,
+                        pointRadius: 4,
                         pointBackgroundColor: '#f43f5e',
-                        pointBorderColor: '#ffffff',
-                        pointBorderWidth: 3,
-                        pointHoverRadius: 7
+                        pointBorderColor: '#0f172a',
+                        pointBorderWidth: 2.5,
+                        pointHoverRadius: 6
                     }
                 ]
             },
@@ -297,15 +297,15 @@
                     tooltip: {
                         mode: 'index',
                         intersect: false,
-                        backgroundColor: '#ffffff',
-                        titleColor: '#64748b',
-                        titleFont: { family: 'Inter', size: 10, weight: 'bold' },
-                        bodyColor: '#1e293b',
-                        bodyFont: { family: 'Inter', size: 11, weight: 'black' },
-                        borderColor: '#f1f5f9',
-                        borderWidth: 2,
+                        backgroundColor: '#0f172a',
+                        titleColor: '#94a3b8',
+                        titleFont: { family: 'IBM Plex Sans', size: 10, weight: 'bold' },
+                        bodyColor: '#f8fafc',
+                        bodyFont: { family: 'IBM Plex Sans', size: 11, weight: 'bold' },
+                        borderColor: 'rgba(255, 255, 255, 0.05)',
+                        borderWidth: 1.5,
                         padding: 12,
-                        cornerRadius: 16,
+                        cornerRadius: 12,
                         usePointStyle: true,
                         callbacks: {
                             label: function (context) {
@@ -321,14 +321,14 @@
                 },
                 scales: {
                     x: { 
-                        grid: { color: '#e2e8f0', drawBorder: false }, 
-                        ticks: { color: '#64748b', font: { family: 'Inter', size: 9, weight: 'semibold' } } 
+                        grid: { color: 'rgba(255, 255, 255, 0.05)', drawBorder: false }, 
+                        ticks: { color: '#94a3b8', font: { family: 'IBM Plex Sans', size: 9, weight: 'semibold' } } 
                     },
                     y: { 
-                        grid: { color: '#e2e8f0', drawBorder: false }, 
+                        grid: { color: 'rgba(255, 255, 255, 0.05)', drawBorder: false }, 
                         ticks: { 
-                            color: '#64748b', 
-                            font: { family: 'Inter', size: 9, weight: 'semibold' }, 
+                            color: '#94a3b8', 
+                            font: { family: 'IBM Plex Sans', size: 9, weight: 'semibold' }, 
                             callback: v => v >= 1000000 ? (v/1000000)+' Jt' : v 
                         } 
                     }

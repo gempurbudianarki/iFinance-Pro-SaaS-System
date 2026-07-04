@@ -34,4 +34,8 @@ router.get('/product/delete/:id', isAuthenticated, hasRole(['owner', 'manager'])
 router.post('/expense/edit', isAuthenticated, hasRole(['owner', 'manager']), financeController.editExpense);
 router.get('/expense/delete/:id', isAuthenticated, hasRole(['owner', 'manager']), financeController.removeExpense);
 
+// Tiket Bantuan / Dukungan Teknis Klien
+router.get('/support', isAuthenticated, hasRole(['owner', 'manager']), financeController.getSupportPage);
+router.post('/support/add', isAuthenticated, hasRole(['owner', 'manager']), financeController.postAddSupportTicket);
+
 module.exports = router;

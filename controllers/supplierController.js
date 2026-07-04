@@ -67,7 +67,10 @@ exports.removeSupplier = async (req, res) => {
 };
 
 exports.processRestock = async (req, res) => {
+    const connection = await db.getConnection();
     try {
+        await connection.beginTransaction();
+
         const userRole = req.session.userRole;
         const userBranchId = req.session.branchId;
         const companyId = req.session.companyId;
@@ -75,32 +78,51 @@ exports.processRestock = async (req, res) => {
         
         let { branch_id, product_id, supplier_id, quantity, cost_price, imeis } = req.body;
         
-        // Secure branch assignment
         if (userRole !== 'owner') {
             branch_id = userBranchId;
         }
 
+        // Security check: Verify that branch belongs to this company
+        const [branchCheck] = await connection.query(
+            'SELECT id FROM branches WHERE id = ? AND company_id = ?',
+            [branch_id, companyId]
+        );
+        if (branchCheck.length === 0) {
+            throw new Error('Akses ditolak: Cabang tidak terdaftar di perusahaan Anda.');
+        }
+
+        // Security check: Verify that supplier belongs to this company
+        const [supplierCheck] = await connection.query(
+            'SELECT id FROM suppliers WHERE id = ? AND company_id = ?',
+            [supplier_id, companyId]
+        );
+        if (supplierCheck.length === 0) {
+            throw new Error('Akses ditolak: Supplier tidak terdaftar di perusahaan Anda.');
+        }
+
         // Security check: Verify product exists and belongs to the selected branch and company
-        const [prodRows] = await db.query(
+        const [prodRows] = await connection.query(
             'SELECT branch_id, model_name, variant, selling_price FROM products WHERE id = ? AND branch_id = ? AND company_id = ?', 
             [product_id, branch_id, companyId]
         );
         if (prodRows.length === 0) {
-            return res.status(403).send('Akses ditolak: Produk tidak terdaftar di cabang tersebut atau terjadi pelanggaran keamanan tenant.');
+            throw new Error('Akses ditolak: Produk tidak terdaftar di cabang tersebut atau terjadi pelanggaran keamanan tenant.');
         }
 
         // 1. Validasi Margin Keuntungan Negatif
         if (parseFloat(cost_price) > parseFloat(prodRows[0].selling_price)) {
-            return res.status(400).send(`Gagal memproses PO: Harga modal restok (Rp ${parseFloat(cost_price).toLocaleString('id-ID')}) tidak boleh melebihi harga jual saat ini (Rp ${parseFloat(prodRows[0].selling_price).toLocaleString('id-ID')}).`);
+            throw new Error(`Harga modal restok (Rp ${parseFloat(cost_price).toLocaleString('id-ID')}) tidak boleh melebihi harga jual saat ini (Rp ${parseFloat(prodRows[0].selling_price).toLocaleString('id-ID')}).`);
         }
 
         // 2. Validasi Jumlah IMEI sesuai Qty
         const imeiList = (imeis || '').split(',').map(i => i.trim()).filter(i => i.length > 0);
         if (imeiList.length !== parseInt(quantity)) {
-            return res.status(400).send(`Gagal memproses PO: Jumlah IMEI yang diinput (${imeiList.length}) harus sama dengan Qty restok (${quantity}).`);
+            throw new Error(`Jumlah IMEI yang diinput (${imeiList.length}) harus sama dengan Qty restok (${quantity}).`);
         }
 
-        await Supplier.createPurchaseOrder(companyId, branch_id, product_id, supplier_id, quantity, cost_price, imeis);
+        await Supplier.createPurchaseOrder(companyId, branch_id, product_id, supplier_id, quantity, cost_price, imeis, connection);
+
+        await connection.commit();
 
         // Audit Log
         AuditLog.log(
@@ -109,11 +131,15 @@ exports.processRestock = async (req, res) => {
             req.session.userRole,
             'Restock Processed',
             `Menerima pasokan ${quantity} unit ${prodRows[0].model_name} (${prodRows[0].variant}) [IMEI: ${imeis}] dari Supplier ID ${supplier_id}`,
-            req.ip
+            req.ip,
+            companyId
         );
 
         res.redirect('/finance/suppliers');
     } catch (error) {
+        await connection.rollback();
         res.status(500).send("Gagal memproses transaksi restok pasokan: " + error.message);
+    } finally {
+        connection.release();
     }
 };

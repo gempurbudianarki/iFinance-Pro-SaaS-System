@@ -1,3 +1,4 @@
+const db = require('../config/db');
 const User = require('../models/userModel');
 const Branch = require('../models/branchModel');
 const bcrypt = require('bcryptjs');
@@ -36,6 +37,13 @@ exports.createUser = async (req, res) => {
 
         const { name, email, password, role, branch_id } = req.body;
         const companyId = req.session.companyId;
+
+        // Cek kuota staf kasir/karyawan premium
+        const [[company]] = await db.query('SELECT max_employees FROM companies WHERE id = ?', [companyId]);
+        const [existingUsers] = await db.query("SELECT COUNT(*) AS total FROM users WHERE company_id = ? AND role != 'owner'", [companyId]);
+        if (company && existingUsers[0].total >= company.max_employees) {
+            return res.status(403).send(`Akses ditolak: Batas karyawan/staf paket Anda (${company.max_employees}) sudah maksimal. Harap upgrade paket langganan Anda.`);
+        }
         
         const salt = await bcrypt.genSalt(10);
         const hashedPassword = await bcrypt.hash(password, salt);
@@ -48,7 +56,8 @@ exports.createUser = async (req, res) => {
             req.session.userRole,
             'Account Created',
             `Membuat akun baru: ${name} (${email}) dengan peran ${role}`,
-            req.ip
+            req.ip,
+            companyId
         );
 
         res.redirect('/auth/users');
@@ -73,7 +82,8 @@ exports.editUser = async (req, res) => {
             req.session.userRole,
             'Account Updated',
             `Memperbarui akun ID ${id}: Nama=${name}, Email=${email}, Peran=${role}`,
-            req.ip
+            req.ip,
+            companyId
         );
 
         res.redirect('/auth/users');
@@ -101,7 +111,8 @@ exports.changePassword = async (req, res) => {
             req.session.userRole,
             'Password Reset',
             `Mengatur ulang password keamanan untuk user ID ${id}`,
-            req.ip
+            req.ip,
+            companyId
         );
 
         res.redirect('/auth/users');
@@ -131,7 +142,8 @@ exports.removeUser = async (req, res) => {
             req.session.userRole,
             'Account Deleted',
             `Menghapus akun pengguna ID ${id}`,
-            req.ip
+            req.ip,
+            companyId
         );
 
         res.redirect('/auth/users');

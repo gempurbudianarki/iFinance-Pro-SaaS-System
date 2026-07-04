@@ -4,48 +4,19 @@ const Branch = require('../models/branchModel');
 exports.getDashboard = async (req, res) => {
     try {
         const userRole = req.session.userRole;
-        const userBranchId = req.session.branchId;
+        const queryString = (req.url && req.url.includes('?')) ? req.url.substring(req.url.indexOf('?')) : '';
         
         if (userRole === 'super_admin') {
-            return res.redirect('/super-admin/dashboard');
+            return res.redirect('/super-admin/dashboard' + queryString);
         }
         
         if (userRole === 'employee') {
-            return res.redirect('/finance/cashier');
+            return res.redirect('/finance/cashier' + queryString);
         }
 
-        let branchId = req.query.branch_id || null;
-        if (userRole === 'manager') {
-            branchId = userBranchId;
-        }
-
-        const showWelcome = req.session.showWelcome || false;
-        if (showWelcome) {
-            req.session.showWelcome = false;
-        }
-
-        const summary = await Finance.getSummary(branchId);
-        const branches = await Branch.getAll() || [];
-        const products = await Finance.getProductsByBranch(branchId) || [];
-        const employees = await Finance.getEmployeesByBranch(branchId) || [];
-        const chartData = await Finance.getMonthlyChartData(branchId) || [];
-
-        // PASTIKAN BARIS INI MENGGUNAKAN res.render BUKAN res.send
-        res.render('dashboard', { 
-            summary, 
-            branches, 
-            products,
-            employees,
-            selectedBranch: branchId, 
-            chartData,
-            showWelcome,
-            user: {
-                name: req.session.userName,
-                role: userRole,
-                branchId: userBranchId
-            }
-        });
+        // Owner and Manager are redirected to the main finance dashboard page
+        return res.redirect('/finance/dashboard' + queryString);
     } catch (error) {
-        res.status(500).send(error.message);
+        res.status(500).send("Gagal mengalihkan rute dasbor: " + error.message);
     }
-};
+};

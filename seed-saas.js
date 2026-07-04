@@ -11,6 +11,8 @@ async function seedSaaS() {
         await db.query('SET FOREIGN_KEY_CHECKS = 0');
         await db.query(`
             DROP TABLE IF EXISTS 
+                system_broadcasts,
+                support_tickets,
                 saas_settings,
                 promo_codes,
                 audit_logs, 
@@ -51,6 +53,11 @@ async function seedSaaS() {
         console.log('Menanamkan konfigurasi SaaS default...');
         await db.query(
             "INSERT INTO saas_settings (id, trial_days_default, price_per_month, bank_account_info) VALUES (1, 30, 250000.00, 'Bank BCA: 8837-2911-3006 a/n PT iFinance Solusindo')"
+        );
+
+        console.log('Menanamkan pengumuman sistem (broadcast) bawaan...');
+        await db.query(
+            "INSERT INTO system_broadcasts (title, message, is_active) VALUES ('Pemeliharaan Rutin Sistem', 'Pemberitahuan: Pemeliharaan rutin server iFinance Pro dijadwalkan pada hari Minggu pukul 02:00 s.d 04:00 WIB. Selama proses pemeliharaan, sistem tidak dapat diakses sementara waktu. Terima kasih.', 1)"
         );
 
         // 3. Seeding Kode Promo/Voucher Awal

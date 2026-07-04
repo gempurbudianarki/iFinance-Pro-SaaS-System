@@ -1,141 +1,184 @@
 <%- include('layouts/header') %>
 
-<!-- Page Title -->
-<div class="mb-8 relative z-10">
-    <h2 class="text-3xl font-black text-slate-800 tracking-tight font-outfit">Penggajian & Payroll Staf</h2>
-    <p class="text-slate-500 text-xs mt-1">Sistem mendeteksi tagihan pengeluaran bulanan otomatis untuk periode aktif: <span class="text-sky-600 font-bold font-outfit"><%= currentMonth %></span></p>
+<!-- Page Header -->
+<div class="mb-8 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+    <div>
+        <div class="flex items-center gap-2 mb-2">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-100 text-emerald-600 text-[9px] font-black uppercase tracking-wider font-outfit">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" /></svg>
+                SDM & Payroll
+            </span>
+        </div>
+        <h2 class="text-2xl font-black text-slate-800 tracking-tight font-outfit leading-none">Penggajian & Manajemen Staf</h2>
+        <p class="text-xs text-slate-400 mt-1.5 font-medium">Kelola karyawan, pantau status gaji, dan bayarkan payroll periode <span class="text-sky-600 font-bold"><%= currentMonth %></span>.</p>
+    </div>
+    <span class="px-3 py-1.5 bg-white/80 rounded-xl border border-slate-100 text-[9px] font-black text-slate-500 font-outfit shadow-sm"><%= employees.length %> staf aktif</span>
 </div>
 
-<!-- Forms & Tables Grid -->
-<div class="grid grid-cols-1 lg:grid-cols-3 gap-8 relative z-10">
-    
-    <!-- Registration Form -->
-    <div class="clay-card p-6 h-fit">
-        <h3 class="text-xs font-bold mb-5 text-blue-600 flex items-center gap-2 font-outfit uppercase tracking-wider">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" /></svg>
-            Daftarkan Staf Baru
-        </h3>
-        
-        <% if (branches.length === 0) { %>
-            <div class="bg-amber-500/10 border border-amber-500/20 text-amber-600 p-4 rounded-xl text-center text-xs">
-                <p class="font-bold mb-1">Daftarkan Cabang Terlebih Dahulu</p>
-                <p class="text-[10px] text-slate-500">Untuk mendaftarkan staf, ruko cabang harus terdaftar di sistem.</p>
-                <a href="/branches" class="inline-block mt-3 bg-amber-600 hover:bg-amber-700 text-white font-bold px-3 py-1.5 rounded-lg transition duration-200 font-outfit">Kelola Cabang</a>
-            </div>
-        <% } else { %>
-            <form action="/finance/employees/add" method="POST" class="space-y-4 text-xs">
-                <div>
-                    <label class="block text-slate-500 font-bold mb-1 pl-1.5 uppercase tracking-wider text-[10px]">Nama Lengkap Karyawan</label>
-                    <input type="text" name="name" placeholder="Nama Lengkap Staf" required class="w-full p-3.5 clay-input text-xs">
-                </div>
-                <div>
-                    <label class="block text-slate-500 font-bold mb-1 pl-1.5 uppercase tracking-wider text-[10px]">Jabatan / Posisi Kerja</label>
-                    <input type="text" name="position" placeholder="Contoh: Sales Counter / Admin Kasir" required class="w-full p-3.5 clay-input text-xs">
-                </div>
-                <div>
-                    <label class="block text-slate-500 font-bold mb-1 pl-1.5 uppercase tracking-wider text-[10px]">Lokasi Cabang Penempatan</label>
-                    <select name="branch_id" required class="w-full p-3 clay-input cursor-pointer">
-                        <% branches.forEach(branch => { %>
-                            <option value="<%= branch.id %>"><%= branch.name %></option>
-                        <% }) %>
-                    </select>
-                </div>
-                <div>
-                    <label class="block text-slate-500 font-bold mb-1 pl-1.5 uppercase tracking-wider text-[10px]">Besaran Gaji Bulanan (Rp)</label>
-                    <input type="number" name="salary" placeholder="4500000" required class="w-full p-3.5 clay-input text-xs">
-                </div>
-                <button type="submit" class="w-full py-3.5 clay-btn clay-blue text-xs uppercase tracking-wider mt-4">Simpan Data Staf</button>
-            </form>
-        <% } %>
-    </div>
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
-    <!-- Active Employees Tables -->
-    <div class="lg:col-span-2 clay-card p-6">
-        <h3 class="text-xs font-bold mb-4 text-emerald-600 uppercase tracking-wider font-outfit">Monitoring Pembayaran Gaji</h3>
-        <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs border-collapse">
-                <thead>
-                    <tr class="border-b-2 border-slate-100 text-slate-400 font-outfit">
-                        <th class="pb-3 pl-2">Nama Karyawan</th>
-                        <th class="pb-3">Jabatan</th>
-                        <th class="pb-3">Cabang Kerja</th>
-                        <th class="pb-3 text-right">Gaji Pokok</th>
-                        <th class="pb-3 text-right">Komisi</th>
-                        <th class="pb-3 text-right">Total Gaji</th>
-                        <th class="pb-3 text-center">Status</th>
-                        <th class="pb-3 text-center">Aksi</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-100 text-slate-700">
-                    <% if (employees.length === 0) { %>
-                        <tr>
-                            <td colspan="8" class="py-6 text-center text-slate-500 italic">Belum ada karyawan terdaftar di sistem cabang ini.</td>
-                        </tr>
-                    <% } else { %>
-                        <% employees.forEach(emp => { %>
-                            <tr class="hover:bg-slate-50/50 transition">
-                                <td class="py-3.5 pl-2 font-bold text-slate-800 font-outfit"><%= emp.name %></td>
-                                <td class="py-3.5 text-slate-500 font-medium"><%= emp.position %></td>
-                                <td class="py-3.5 text-slate-500 font-medium"><%= emp.branch_name || 'Outlet Cabang' %></td>
-                                <td class="py-3.5 text-right font-semibold text-slate-600">Rp <%= emp.salary.toLocaleString('id-ID') %></td>
-                                <td class="py-3.5 text-right font-semibold text-amber-600">Rp <%= emp.commission_earnings.toLocaleString('id-ID') %></td>
-                                <td class="py-3.5 text-right font-bold text-slate-800 font-outfit">Rp <%= emp.total_salary.toLocaleString('id-ID') %></td>
-                                <td class="py-3.5 text-center">
-                                    <span class="inline-block px-2.5 py-0.5 rounded-lg text-[9px] font-bold tracking-wider <%= emp.salary_status === 'Sudah Dibayar' ? 'bg-emerald-500/10 text-emerald-600 border border-emerald-500/20' : 'bg-rose-500/10 text-rose-600 border border-rose-500/20' %> font-outfit">
-                                        <%= emp.salary_status === 'Sudah Dibayar' ? 'LUNAS' : 'PENDING' %>
-                                    </span>
-                                </td>
-                                <td class="py-3.5 text-center">
-                                    <div class="inline-flex items-center gap-1.5">
-                                        <% if (emp.salary_status === 'Belum Dibayar') { %>
-                                            <form action="/finance/salary/pay" method="POST" class="inline">
-                                                <input type="hidden" name="employee_id" value="<%= emp.id %>">
-                                                <input type="hidden" name="period_month" value="<%= currentMonth %>">
-                                                <button type="submit" class="bg-emerald-500/10 text-emerald-600 hover:bg-emerald-600 hover:text-white px-2.5 py-1 rounded-lg border border-emerald-500/20 transition text-[10px] font-bold cursor-pointer">Bayar</button>
-                                            </form>
-                                        <% } %>
-                                        <button onclick="openEmployeeModal('<%= emp.id %>', '<%= emp.branch_id %>', '<%= emp.name %>', '<%= emp.position %>', '<%= emp.salary %>')" class="bg-blue-500/10 text-blue-600 hover:bg-blue-500 hover:text-white px-2.5 py-1 rounded-lg border border-blue-500/20 transition text-[10px] font-bold cursor-pointer">Ubah</button>
-                                        <a href="/finance/employees/delete/<%= emp.id %>" onclick="return confirm('Apakah Anda yakin ingin menghapus staf karyawan ini dari sistem? Semua rekaman penggajian lama akan disesuaikan.')" class="bg-red-500/10 text-red-600 hover:bg-red-500 hover:text-white px-2.5 py-1 rounded-lg border border-red-500/20 transition text-[10px] font-bold cursor-pointer">Hapus</a>
-                                    </div>
-                                </td>
-                            </tr>
-                        <% }) %>
-                    <% } %>
-                </tbody>
-            </table>
+    <!-- Add Employee Form -->
+    <div>
+        <div class="clay-card rounded-3xl p-6 sticky top-24">
+            <h3 class="text-xs font-black text-slate-700 uppercase tracking-wider font-outfit flex items-center gap-2.5 mb-5">
+                <span class="w-7 h-7 flex items-center justify-center bg-emerald-100 text-emerald-600 rounded-xl">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" /></svg>
+                </span>
+                Daftarkan Staf Baru
+            </h3>
+
+            <% if (branches.length === 0) { %>
+                <div class="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-center">
+                    <p class="font-bold text-amber-700 mb-1">Daftarkan Cabang Terlebih Dahulu</p>
+                    <p class="text-amber-600/80 text-[10px] mb-3">Staf harus ditempatkan di cabang yang terdaftar.</p>
+                    <a href="/branches" class="inline-block bg-amber-500 hover:bg-amber-600 text-white font-bold px-3 py-1.5 rounded-xl transition text-[9px] uppercase font-outfit cursor-pointer">Kelola Cabang</a>
+                </div>
+            <% } else { %>
+                <form action="/finance/employees/add" method="POST" class="space-y-4 text-xs">
+                    <div>
+                        <label class="block text-slate-500 font-bold mb-1.5 uppercase tracking-wider text-[9px]">Nama Lengkap</label>
+                        <input type="text" name="name" placeholder="Nama Lengkap Karyawan" required class="w-full p-3.5 clay-input rounded-2xl">
+                    </div>
+                    <div>
+                        <label class="block text-slate-500 font-bold mb-1.5 uppercase tracking-wider text-[9px]">Jabatan / Posisi</label>
+                        <input type="text" name="position" placeholder="Contoh: Sales Counter / Admin Kasir" required class="w-full p-3.5 clay-input rounded-2xl">
+                    </div>
+                    <div>
+                        <label class="block text-slate-500 font-bold mb-1.5 uppercase tracking-wider text-[9px]">Cabang Penempatan</label>
+                        <select name="branch_id" required class="w-full p-3 clay-input rounded-2xl cursor-pointer">
+                            <% branches.forEach(branch => { %>
+                                <option value="<%= branch.id %>"><%= branch.name %></option>
+                            <% }) %>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-slate-500 font-bold mb-1.5 uppercase tracking-wider text-[9px]">Gaji Pokok (Rp/Bulan)</label>
+                        <input type="number" name="salary" placeholder="4500000" required class="w-full p-3.5 clay-input rounded-2xl">
+                    </div>
+                    <button type="submit" class="cursor-pointer w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-black rounded-xl transition-all text-[9px] uppercase font-outfit tracking-wider shadow-sm">
+                        Daftarkan Staf
+                    </button>
+                </form>
+            <% } %>
         </div>
     </div>
+
+    <!-- Employee Table -->
+    <div class="lg:col-span-2">
+        <div class="clay-card rounded-3xl p-6">
+            <h3 class="text-xs font-black text-slate-700 uppercase tracking-wider font-outfit flex items-center gap-2.5 mb-5">
+                <span class="w-7 h-7 flex items-center justify-center bg-sky-100 text-sky-600 rounded-xl">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" /></svg>
+                </span>
+                Status Penggajian — <span class="text-sky-600 ml-1"><%= currentMonth %></span>
+            </h3>
+
+            <% if (employees.length === 0) { %>
+                <div class="py-14 flex flex-col items-center gap-3 text-slate-300">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-12 h-12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197" /></svg>
+                    <p class="text-xs font-bold text-slate-400">Belum ada staf terdaftar</p>
+                </div>
+            <% } else { %>
+                <div class="space-y-3">
+                    <% employees.forEach(emp => { %>
+                        <div class="p-4 rounded-2xl bg-slate-50/70 border border-slate-200/50 hover:bg-white hover:shadow-sm transition-all duration-200 group">
+                            <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+                                
+                                <!-- Avatar -->
+                                <div class="w-10 h-10 shrink-0 rounded-2xl bg-gradient-to-br from-emerald-100 to-emerald-200 flex items-center justify-center text-emerald-700 font-black text-sm font-outfit border border-emerald-100">
+                                    <%= emp.name.charAt(0).toUpperCase() %>
+                                </div>
+
+                                <!-- Info -->
+                                <div class="flex-1 min-w-0">
+                                    <div class="flex items-center gap-2 flex-wrap">
+                                        <p class="font-black text-slate-800 font-outfit text-sm"><%= emp.name %></p>
+                                        <span class="text-[8.5px] font-bold text-slate-400 bg-slate-100 px-2 py-0.5 rounded-lg"><%= emp.position %></span>
+                                    </div>
+                                    <p class="text-[9px] text-slate-400 font-medium mt-0.5 flex items-center gap-1.5">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5" /></svg>
+                                        <%= emp.branch_name || 'Outlet Cabang' %>
+                                        <span class="text-slate-300">·</span>
+                                        Gaji: <strong class="text-slate-600">Rp <%= emp.salary.toLocaleString('id-ID') %></strong>
+                                        <% if (emp.commission_earnings > 0) { %>
+                                            + Komisi: <strong class="text-amber-600">Rp <%= emp.commission_earnings.toLocaleString('id-ID') %></strong>
+                                        <% } %>
+                                    </p>
+                                </div>
+
+                                <!-- Total & Status -->
+                                <div class="flex items-center gap-3 shrink-0">
+                                    <div class="text-right">
+                                        <p class="text-[9px] text-slate-400 font-medium">Total Gaji</p>
+                                        <p class="font-black text-slate-800 font-outfit text-sm">Rp <%= emp.total_salary.toLocaleString('id-ID') %></p>
+                                    </div>
+                                    <span class="inline-block px-2.5 py-1 rounded-xl text-[8.5px] font-black uppercase tracking-wider font-outfit <%= emp.salary_status === 'Sudah Dibayar' ? 'bg-emerald-50 text-emerald-600 border border-emerald-200' : 'bg-rose-50 text-rose-600 border border-rose-200' %>">
+                                        <%= emp.salary_status === 'Sudah Dibayar' ? '✓ LUNAS' : '○ PENDING' %>
+                                    </span>
+                                </div>
+
+                                <!-- Actions -->
+                                <div class="flex items-center gap-2 shrink-0">
+                                    <% if (emp.salary_status === 'Belum Dibayar') { %>
+                                        <form action="/finance/salary/pay" method="POST" class="inline">
+                                            <input type="hidden" name="employee_id" value="<%= emp.id %>">
+                                            <input type="hidden" name="period_month" value="<%= currentMonth %>">
+                                            <button type="submit" class="cursor-pointer bg-emerald-500 hover:bg-emerald-600 text-white font-bold px-3 py-1.5 rounded-xl transition-all text-[9px] uppercase font-outfit shadow-sm">Bayar</button>
+                                        </form>
+                                    <% } %>
+                                    <button onclick="openEmployeeModal('<%= emp.id %>', '<%= emp.branch_id %>', '<%= emp.name.replace(/'/g, "\\'") %>', '<%= emp.position.replace(/'/g, "\\'") %>', '<%= emp.salary %>')" 
+                                        class="cursor-pointer bg-indigo-50 hover:bg-indigo-100 text-indigo-600 border border-indigo-100 p-2 rounded-xl transition-all">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
+                                    </button>
+                                    <a href="/finance/employees/delete/<%= emp.id %>" onclick="return confirm('Hapus staf <%= emp.name %>?')" 
+                                        class="cursor-pointer bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-100 p-2 rounded-xl transition-all">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    <% }) %>
+                </div>
+            <% } %>
+        </div>
+    </div>
+
 </div>
 
-<!-- Modal Update Employee -->
-<div id="employeeModal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm hidden flex items-center justify-center z-50 p-4">
-    <div class="clay-card max-w-md w-full p-6 space-y-4 relative overflow-hidden">
-        <h3 class="text-sm font-bold text-blue-600 font-outfit">📝 Perbarui Profil Karyawan Ritel</h3>
+<!-- Edit Employee Modal -->
+<div id="employeeModal" class="fixed inset-0 bg-black/30 backdrop-blur-sm hidden flex items-center justify-center z-50 p-4">
+    <div class="clay-card rounded-3xl max-w-md w-full p-6">
+        <div class="flex items-center justify-between mb-5">
+            <h3 class="text-xs font-black text-slate-700 uppercase tracking-wider font-outfit">Edit Data Staf</h3>
+            <button onclick="closeEmployeeModal()" class="cursor-pointer w-7 h-7 flex items-center justify-center rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500 transition-all">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+            </button>
+        </div>
         <form action="/finance/employees/edit" method="POST" class="space-y-4 text-xs">
             <input type="hidden" name="id" id="editEmployeeId">
             <div>
-                <label class="block text-slate-500 font-bold mb-1 pl-1.5 uppercase tracking-wider text-[10px]">Nama Lengkap Karyawan</label>
-                <input type="text" name="name" id="editEmployeeName" required class="w-full p-3 clay-input">
+                <label class="block text-slate-500 font-bold mb-1.5 uppercase tracking-wider text-[9px]">Nama Lengkap</label>
+                <input type="text" name="name" id="editEmployeeName" required class="w-full p-3.5 clay-input rounded-2xl">
             </div>
             <div>
-                <label class="block text-slate-500 font-bold mb-1 pl-1.5 uppercase tracking-wider text-[10px]">Jabatan / Posisi Kerja</label>
-                <input type="text" name="position" id="editEmployeePosition" required class="w-full p-3 clay-input">
+                <label class="block text-slate-500 font-bold mb-1.5 uppercase tracking-wider text-[9px]">Jabatan</label>
+                <input type="text" name="position" id="editEmployeePosition" required class="w-full p-3.5 clay-input rounded-2xl">
             </div>
             <div>
-                <label class="block text-slate-500 font-bold mb-1 pl-1.5 uppercase tracking-wider text-[10px]">Lokasi Cabang Kerja Baru</label>
-                <select name="branch_id" id="editEmployeeBranch" required class="w-full p-3 clay-input">
+                <label class="block text-slate-500 font-bold mb-1.5 uppercase tracking-wider text-[9px]">Cabang Penempatan</label>
+                <select name="branch_id" id="editEmployeeBranch" required class="w-full p-3 clay-input rounded-2xl cursor-pointer">
                     <% branches.forEach(branch => { %>
                         <option value="<%= branch.id %>"><%= branch.name %></option>
                     <% }) %>
                 </select>
             </div>
             <div>
-                <label class="block text-slate-500 font-bold mb-1 pl-1.5 uppercase tracking-wider text-[10px]">Nominal Gaji Pokok Baru (Rp)</label>
-                <input type="number" name="salary" id="editEmployeeSalary" required class="w-full p-3 clay-input">
+                <label class="block text-slate-500 font-bold mb-1.5 uppercase tracking-wider text-[9px]">Gaji Pokok (Rp)</label>
+                <input type="number" name="salary" id="editEmployeeSalary" required class="w-full p-3.5 clay-input rounded-2xl">
             </div>
-            <div class="flex justify-end space-x-2 pt-2">
-                <button type="button" onclick="closeEmployeeModal()" class="bg-slate-100 border border-slate-200 text-slate-600 font-bold px-4 py-2.5 rounded-xl cursor-pointer">Batal</button>
-                <button type="submit" class="clay-btn clay-blue px-4 py-2.5 rounded-xl">Simpan Perubahan</button>
+            <div class="flex gap-3 pt-2">
+                <button type="button" onclick="closeEmployeeModal()" class="cursor-pointer flex-1 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-black rounded-xl transition-all text-[9px] uppercase font-outfit">Batal</button>
+                <button type="submit" class="cursor-pointer flex-1 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-black rounded-xl transition-all text-[9px] uppercase font-outfit shadow-sm">Simpan</button>
             </div>
         </form>
     </div>
@@ -148,10 +191,14 @@
         document.getElementById('editEmployeeName').value = name;
         document.getElementById('editEmployeePosition').value = position;
         document.getElementById('editEmployeeSalary').value = salary;
-        document.getElementById('employeeModal').classList.remove('hidden');
+        const modal = document.getElementById('employeeModal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
     }
     function closeEmployeeModal() {
-        document.getElementById('employeeModal').classList.add('hidden');
+        const modal = document.getElementById('employeeModal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
     }
 </script>
 

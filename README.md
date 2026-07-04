@@ -47,34 +47,36 @@
 <tr>
 <td width="50%">
 
-### 🔐 Keamanan & Akses
-- **Multi-Role Authentication** — Owner, Manager, Kasir
-- **Session-based Auth** dengan `express-session`
+### 🔐 Keamanan & Akses (Enterprise-Grade)
+- **Multi-Role Authentication** — Owner, Manager, Kasir, Super Admin
+- **Session-based Auth** dengan `express-session` + `req.session.regenerate()` (Pertahanan Fiksasi Sesi)
 - **Password hashing** menggunakan `bcryptjs`
-- **Route middleware** perlindungan per-peran
-- **Audit log** aktivitas pengguna
+- **Audit log** otomatis mendeteksi impersonasi Super Admin melalui Node.js `AsyncLocalStorage`
+- **Security Headers** menggunakan `helmet` & **API Rate Limiting** untuk menangkal brute force
 
 </td>
 <td width="50%">
 
-### 💰 Manajemen Keuangan
-- **Dashboard real-time** ringkasan keuangan
-- **Laporan pendapatan & pengeluaran** per cabang
-- **Transfer dana** antar cabang
-- **Export laporan** ke Excel (`.xlsx`)
-- **Histori transaksi** lengkap
+### 💰 Billing & Langganan SaaS (Multi-Tenant)
+- **Paket Sewa Berjenjang (Tier Limits)** — Penguncian otomatis kapasitas ruko:
+  - **Free Trial**: Maksimal 1 Cabang & 2 Karyawan
+  - **Pro Plan**: Maksimal 5 Cabang & 10 Karyawan
+  - **Enterprise Plan**: Cabang & Karyawan Tak Terbatas (999 kuota)
+- **Penanganan Masa Aktif Rollover** — Akumulasi otomatis sisa hari lisensi jika melakukan perpanjangan lebih awal
+- **Masa Tenggang (Grace Period)** — H+3 penutupan paksa operasional dengan spanduk peringatan
+- **Premium Dark UI** — Tampilan pemilihan paket yang elegan dengan tema kaca transparan
 
 </td>
 </tr>
 <tr>
 <td width="50%">
 
-### 🏬 Manajemen Cabang
-- **Multi-cabang** dengan data terpisah
-- **Registrasi outlet** baru
-- **Status gaji karyawan** per cabang
-- **Monitoring** performa tiap toko
-- **Kontrol global** oleh Owner Utama
+### 🏬 Manajemen Cabang & POS Kasir
+- **Multi-cabang** dengan data terisolasi menggunakan `company_id`
+- **Auto-create Cabang Utama** secara atomik saat pendaftaran awal
+- **Status gaji karyawan** per cabang & payroll
+- **POS Kasir Ritel** terintegrasi unit fisik IMEI iPhone
+- **Logistik Stok** mutasi barang lintas cabang ritel
 
 </td>
 <td width="50%">
@@ -143,6 +145,8 @@
 | **Database** | MySQL | 8.0+ |
 | **ORM/Query** | mysql2 | ^3.9.7 |
 | **Authentication** | bcryptjs + express-session | ^3.0.3 / ^1.19.0 |
+| **Security (HTTP)** | helmet + express-rate-limit | ^7.1.0 / ^7.2.0 |
+| **Context Storage** | AsyncLocalStorage | Node.js Core |
 | **Config** | dotenv | ^16.4.5 |
 | **Export** | exceljs | ^4.4.0 |
 | **Parsing** | body-parser | ^1.20.2 |
@@ -395,6 +399,35 @@ Kasir   → Email: kasir@ifinance.com   | Pass: kasir123
 | `POST` | `/transfers/add` | Transfer dana | Manager+ |
 | `GET` | `/users` | Daftar pengguna | Owner |
 | `GET` | `/audit` | Log aktivitas | Owner |
+
+---
+
+## 🔐 Keamanan Lanjutan & Batasan Kuota (SaaS Plan Tiers)
+
+Aplikasi iFinance Pro dilengkapi dengan sistem pembatasan kuota sumber daya (*resource limits*) dan pengamanan tingkat industri untuk mencegah eksploitasi data serta menjamin keadilan alokasi sumber daya server antar penyewa (*tenants*).
+
+### 1. Pembagian Kuota Ruko Berdasarkan Paket (Resource Quotas)
+Setiap penyewa toko (*company*) secara ketat dibatasi jumlah data aktifnya berdasarkan tingkat paket langganan mereka:
+
+| Paket / Tier | Biaya Sewa | Batas Cabang (`max_branches`) | Batas Karyawan (`max_employees`) | Detail Kegunaan |
+|--------------|------------|-------------------------------|----------------------------------|-----------------|
+| **Free Trial** | Gratis (30 Hari) | **1 Cabang** | **2 Karyawan** | Masa uji coba operasional awal toko ritel. |
+| **Pro Plan** | Bulanan | **5 Cabang** | **10 Karyawan** | Ritel gawai multi-cabang skala menengah. |
+| **Enterprise** | Tahunan (Sewa 12 Bln) | **999 (Tak Terbatas)** | **999 (Tak Terbatas)** | Korporasi besar ritel gawai tanpa hambatan. |
+
+* **Proteksi Guard Check (HTTP 403)**:
+  * Sistem melakukan *double-check* di level database saat Owner ritel mencoba meresmikan cabang baru (`/branches/add`) atau membuat akun staf baru (`/auth/users/create`).
+  * Jika kuota terlampaui, transaksi digagalkan secara aman sebelum query insert dieksekusi.
+
+### 2. Log Audit Pendeteksian Impersonasi (Audit Trail)
+* iFinance Pro menyediakan fitur **Impersonasi** di mana Super Admin platform dapat masuk sementara ke dashboard penyewa sebagai *Owner* untuk membantu menangani kendala teknis.
+* Guna mencegah penyalahgunaan wewenang dan manipulasi data kas oleh Super Admin, platform menggunakan Node.js `AsyncLocalStorage` global context middleware.
+* Setiap log perubahan kas, stok, maupun karyawan secara transparan mencatat bendera `is_impersonating = 1` serta mencatat ID asli Super Admin yang melakukan manipulasi data di database audit log.
+
+### 3. Barikade Keamanan Web (Web Hardening)
+1. **HTTP Security Headers**: Menggunakan `helmet` untuk meminimalkan kerentanan XSS (*Cross-Site Scripting*), menonaktifkan sniffing MIME type, dan menyembunyikan sidik jari server (`X-Powered-By`).
+2. **API Rate Limiting**: Membatasi request ke rute `/auth` sebanyak 100 kali per 15 menit menggunakan `express-rate-limit` guna menangkal serangan brute-force password.
+3. **Session Fixation Defense**: Melakukan regenerasi ID sesi (`req.session.regenerate()`) setiap kali terjadi eskalasi atau de-eskalasi hak akses (seperti login dan impersonasi) untuk menangkal pembajakan token cookie.
 
 ---
 

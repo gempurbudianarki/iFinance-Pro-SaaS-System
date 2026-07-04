@@ -43,7 +43,15 @@ module.exports = async (req, res, next) => {
 
         // 3. Cek status pending_payment (baru daftar dan belum pilih plan/masih proses transfer)
         if (company.sub_status === 'pending_payment') {
-            return res.redirect('/select-plan');
+            if (req.session.userRole === 'owner') {
+                return res.redirect('/select-plan');
+            } else {
+                return res.render('lockscreen', { 
+                    reason: 'pending_payment', 
+                    companyName: company.name,
+                    user: { name: req.session.userName, role: req.session.userRole } 
+                });
+            }
         }
 
         // 4. Cek Kedaluwarsa
@@ -57,7 +65,16 @@ module.exports = async (req, res, next) => {
                 return next();
             } else {
                 // Lewat masa tenggang, paksa ke pemilihan paket pembayaran untuk membuka ruko
-                return res.redirect('/select-plan');
+                if (req.session.userRole === 'owner') {
+                    return res.redirect('/select-plan');
+                } else {
+                    return res.render('lockscreen', { 
+                        reason: 'expired', 
+                        companyName: company.name,
+                        expiresAt: new Date(company.sub_expires_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }),
+                        user: { name: req.session.userName, role: req.session.userRole } 
+                    });
+                }
             }
         }
 

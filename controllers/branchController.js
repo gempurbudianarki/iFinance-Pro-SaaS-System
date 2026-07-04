@@ -1,3 +1,4 @@
+const db = require('../config/db');
 const Branch = require('../models/branchModel');
 const AuditLog = require('../models/auditModel');
 
@@ -22,6 +23,14 @@ exports.createBranch = async (req, res) => {
             return res.status(403).send('Akses ditolak: Hanya Owner yang dapat meresmikan cabang baru.');
         }
         const { name, location } = req.body;
+
+        // Cek kuota cabang ritel premium
+        const [[company]] = await db.query('SELECT max_branches FROM companies WHERE id = ?', [req.session.companyId]);
+        const [existingBranches] = await db.query('SELECT COUNT(*) AS total FROM branches WHERE company_id = ?', [req.session.companyId]);
+        if (company && existingBranches[0].total >= company.max_branches) {
+            return res.status(403).send(`Akses ditolak: Batas cabang paket Anda (${company.max_branches}) sudah maksimal. Harap upgrade paket langganan Anda.`);
+        }
+
         const branchId = await Branch.create(req.session.companyId, name, location);
 
         AuditLog.log(
@@ -30,7 +39,8 @@ exports.createBranch = async (req, res) => {
             req.session.userRole,
             'Branch Created',
             `Meresmikan cabang baru: ${name} (ID: ${branchId}) di ${location}`,
-            req.ip
+            req.ip,
+            req.session.companyId
         );
 
         res.redirect('/branches');
@@ -54,7 +64,8 @@ exports.editBranch = async (req, res) => {
             req.session.userRole,
             'Branch Updated',
             `Memperbarui informasi cabang ID ${id}: Nama=${name}, Lokasi=${location}`,
-            req.ip
+            req.ip,
+            req.session.companyId
         );
 
         res.redirect('/branches');
@@ -78,7 +89,8 @@ exports.removeBranch = async (req, res) => {
             req.session.userRole,
             'Branch Deleted',
             `Menutup dan menghapus cabang ID ${id}`,
-            req.ip
+            req.ip,
+            req.session.companyId
         );
 
         res.redirect('/branches');

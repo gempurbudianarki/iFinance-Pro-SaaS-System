@@ -29,32 +29,45 @@ exports.getTransfersPage = async (req, res) => {
 };
 
 exports.executeTransfer = async (req, res) => {
+    const connection = await db.getConnection();
     try {
+        await connection.beginTransaction();
+
         const userRole = req.session.userRole;
         const userBranchId = req.session.branchId;
         const companyId = req.session.companyId;
 
         let { product_id, from_branch_id, to_branch_id, quantity } = req.body;
 
-        // Security check: manager can only transfer from their own branch
         if (userRole !== 'owner') {
             from_branch_id = userBranchId;
         }
 
         if (parseInt(from_branch_id) === parseInt(to_branch_id)) {
-            return res.status(400).send('Cabang asal dan tujuan tidak boleh sama.');
+            throw new Error('Cabang asal dan tujuan tidak boleh sama.');
         }
 
         // Security check: Verify that product belongs to the source branch and company
-        const [prodRows] = await db.query(
+        const [prodRows] = await connection.query(
             'SELECT branch_id, model_name, variant FROM products WHERE id = ? AND company_id = ?', 
             [product_id, companyId]
         );
         if (prodRows.length === 0 || prodRows[0].branch_id !== parseInt(from_branch_id)) {
-            return res.status(403).send('Akses ditolak: Produk tidak terdaftar di cabang asal.');
+            throw new Error('Akses ditolak: Produk tidak terdaftar di cabang asal.');
         }
 
-        await Transfer.create(companyId, product_id, from_branch_id, to_branch_id, quantity);
+        // Security check: Verify that destination branch belongs to this company
+        const [destBranchRows] = await connection.query(
+            'SELECT id FROM branches WHERE id = ? AND company_id = ?',
+            [to_branch_id, companyId]
+        );
+        if (destBranchRows.length === 0) {
+            throw new Error('Akses ditolak: Cabang tujuan tidak terdaftar di perusahaan Anda.');
+        }
+
+        await Transfer.create(companyId, product_id, from_branch_id, to_branch_id, quantity, connection);
+
+        await connection.commit();
 
         // Audit Log
         AuditLog.log(
@@ -63,53 +76,67 @@ exports.executeTransfer = async (req, res) => {
             req.session.userRole,
             'Stock Transferred',
             `Mentransfer ${quantity} unit ${prodRows[0].model_name} (${prodRows[0].variant}) dari Cabang ID ${from_branch_id} ke Cabang ID ${to_branch_id}`,
-            req.ip
+            req.ip,
+            companyId
         );
 
         res.redirect('/finance/transfers');
     } catch (error) {
+        await connection.rollback();
         res.status(500).send("Gagal memproses transfer stok: " + error.message);
+    } finally {
+        connection.release();
     }
 };
 
 exports.approveTransfer = async (req, res) => {
+    const connection = await db.getConnection();
     try {
+        await connection.beginTransaction();
+
         const { id } = req.body;
         const userRole = req.session.userRole;
         const userBranchId = req.session.branchId;
         const companyId = req.session.companyId;
 
         // 1. Ambil detail transfer
-        const [rows] = await db.query('SELECT * FROM stock_transfers WHERE id = ? AND company_id = ?', [id, companyId]);
-        if (rows.length === 0) return res.status(404).send('Transfer tidak ditemukan.');
+        const [rows] = await connection.query('SELECT * FROM stock_transfers WHERE id = ? AND company_id = ?', [id, companyId]);
+        if (rows.length === 0) throw new Error('Transfer tidak ditemukan.');
         
         const transfer = rows[0];
         if (transfer.status !== 'In Transit') {
-            return res.status(400).send('Transfer sudah selesai diproses sebelumnya.');
+            throw new Error('Transfer sudah selesai diproses sebelumnya.');
         }
 
         // Keamanan: Hanya manager cabang tujuan atau owner yang boleh menyetujui
         if (userRole !== 'owner' && parseInt(transfer.to_branch_id) !== parseInt(userBranchId)) {
-            return res.status(403).send('Akses ditolak: Hanya cabang tujuan yang dapat menyetujui penerimaan barang ini.');
+            throw new Error('Akses ditolak: Hanya cabang tujuan yang dapat menyetujui penerimaan barang ini.');
         }
 
         // 2. Jalankan persetujuan transfer di model
-        await Transfer.approve(companyId, id);
+        await Transfer.approve(companyId, id, connection);
 
         // 3. Log Aktivitas Audit
-        const [prodRows] = await db.query('SELECT model_name, variant FROM products WHERE id = ? AND company_id = ?', [transfer.product_id, companyId]);
+        const [prodRows] = await connection.query('SELECT model_name, variant FROM products WHERE id = ? AND company_id = ?', [transfer.product_id, companyId]);
         const prod = prodRows[0];
+
+        await connection.commit();
+
         AuditLog.log(
             req.session.userId,
             req.session.userName,
             req.session.userRole,
             'Transfer Approved',
             `Menyetujui penerimaan transfer ${transfer.quantity} unit ${prod.model_name} (${prod.variant}) di Cabang ID ${transfer.to_branch_id}`,
-            req.ip
+            req.ip,
+            companyId
         );
 
         res.redirect('/finance/transfers');
     } catch (error) {
+        await connection.rollback();
         res.status(500).send("Gagal menyetujui transfer stok: " + error.message);
+    } finally {
+        connection.release();
     }
 };

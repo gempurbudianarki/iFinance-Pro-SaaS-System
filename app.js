@@ -3,10 +3,31 @@ const express    = require('express');
 const bodyParser = require('body-parser');
 const session    = require('express-session');
 const path       = require('path');
+const { AsyncLocalStorage } = require('async_hooks');
+const helmet     = require('helmet');
+const rateLimit  = require('express-rate-limit');
+
+// ── 0. AsyncLocalStorage untuk Konteks Request Audit ─────────────
+const asyncLocalStorage = new AsyncLocalStorage();
+global.asyncLocalStorage = asyncLocalStorage;
 
 // ── 1. Inisialisasi App ──────────────────────────────────────
 const app  = express();
 const PORT = process.env.PORT || 3000;
+
+// ── 1.5. Proteksi Keamanan HTTP Header (Helmet) ─────────────────
+app.use(helmet({
+    contentSecurityPolicy: false, // Nonaktifkan CSP karena memuat Google Fonts & Tailwind CDN
+}));
+
+// ── 1.6. Pembatasan Request (Rate Limiter) untuk Autentikasi ─────
+const authRateLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000, // 15 menit
+    max: 100, // Batasi maks 100 request per IP per 15 menit
+    message: 'Terlalu banyak percobaan akses dari alamat IP Anda. Silakan coba lagi dalam 15 menit.',
+    standardHeaders: true,
+    legacyHeaders: false,
+});
 
 // ── 2. View Engine ───────────────────────────────────────────
 app.set('view engine', 'ejs');
@@ -16,9 +37,19 @@ app.set('views', path.join(__dirname, 'views'));
 app.use(bodyParser.urlencoded({ extended: true }));
 app.use(express.static(path.join(__dirname, 'public')));
 
-// ── 4. Session ───────────────────────────────────────────────
+// ── 4. Session dengan MySQL Store ──────────────────────────────
+const db = require('./config/db');
+const MySQLStore = require('express-mysql-session')(session);
+const sessionStore = new MySQLStore({
+    clearExpired: true,
+    checkExpirationInterval: 900000, // 15 menit
+    expiration: 1000 * 60 * 60 * 2, // 2 jam
+    createDatabaseTable: true
+}, db);
+
 app.use(session({
     secret: process.env.SESSION_SECRET || 'iFinancePro_s3cr3t_k3y_2026_v2!',
+    store: sessionStore,
     resave: false,
     saveUninitialized: false,
     cookie: {
@@ -28,8 +59,16 @@ app.use(session({
     }
 }));
 
-// ── 4.5. Global Locals (user tersedia di semua view EJS) ─────
+// Bungkus request ke dalam context AsyncLocalStorage
 app.use((req, res, next) => {
+    asyncLocalStorage.run(req, () => {
+        next();
+    });
+});
+
+// ── 4.5. Global Locals (user tersedia di semua view EJS) ─────
+app.use(async (req, res, next) => {
+    res.locals.activeBroadcast = null;
     if (req.session && req.session.userId) {
         res.locals.user = {
             id:        req.session.userId,
@@ -39,6 +78,16 @@ app.use((req, res, next) => {
             companyId: req.session.companyId,
             isImpersonating: req.session.isImpersonating || false
         };
+        try {
+            const [broadcastRows] = await db.query(
+                "SELECT * FROM system_broadcasts WHERE is_active = 1 ORDER BY created_at DESC LIMIT 1"
+            );
+            if (broadcastRows.length > 0) {
+                res.locals.activeBroadcast = broadcastRows[0];
+            }
+        } catch (err) {
+            console.error('Gagal mengambil pengumuman aktif:', err);
+        }
     } else {
         res.locals.user = undefined;
     }
@@ -66,6 +115,9 @@ const authController   = require('./controllers/authController');
 
 // Halaman Welcome — URL bersih: /welcome
 app.get('/welcome', authController.getWelcome);
+
+// Terapkan Rate Limiter pada rute autentikasi
+app.use('/auth', authRateLimiter);
 
 // Auth routes (/auth/login, /auth/logout, /auth/users, dll.)
 app.use('/auth', authRoutes);

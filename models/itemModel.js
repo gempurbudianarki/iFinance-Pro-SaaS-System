@@ -50,7 +50,7 @@ const ProductItem = {
         if (!imeis || imeis.length === 0) return;
         return await db.query(
             'UPDATE product_items SET status = \'Sold\', income_id = ? WHERE imei IN (?)',
-            [imeis, imei]
+            [incomeId, imeis]
         );
     },
 

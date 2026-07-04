@@ -1,5 +1,6 @@
 const db = require('../config/db');
 const bcrypt = require('bcryptjs');
+const AuditLog = require('../models/auditModel');
 
 // Helper to add months to a date
 function addMonths(date, months) {
@@ -76,9 +77,14 @@ exports.postAddCompany = async (req, res) => {
         const graceUntil = new Date(expiresAt);
         graceUntil.setDate(graceUntil.getDate() + 3); // 3 Hari masa tenggang
 
+        const periodMonths = parseInt(billing_period) || 1;
+        const plan_tier = periodMonths === 12 ? 'enterprise' : 'pro';
+        const max_branches = periodMonths === 12 ? 999 : 5;
+        const max_employees = periodMonths === 12 ? 999 : 10;
+
         const [compResult] = await db.query(
-            "INSERT INTO companies (name, sub_status, sub_expires_at, grace_period_until) VALUES (?, 'active', ?, ?)",
-            [company_name, expiresAt, graceUntil]
+            "INSERT INTO companies (name, sub_status, sub_expires_at, grace_period_until, plan_tier, max_branches, max_employees) VALUES (?, 'active', ?, ?, ?, ?, ?)",
+            [company_name, expiresAt, graceUntil, plan_tier, max_branches, max_employees]
         );
         const companyId = compResult.insertId;
 
@@ -89,6 +95,16 @@ exports.postAddCompany = async (req, res) => {
         await db.query(
             "INSERT INTO users (company_id, name, email, password, role, branch_id) VALUES (?, ?, ?, ?, 'owner', NULL)",
             [companyId, owner_name, email, hashedPassword]
+        );
+
+        AuditLog.log(
+            req.session.userId,
+            req.session.userName,
+            req.session.userRole,
+            'Platform Company Created',
+            `Menambahkan ruko/perusahaan baru: ${company_name} dengan owner ${owner_name}`,
+            req.ip,
+            null
         );
 
         res.redirect('/super-admin/companies');
@@ -117,9 +133,34 @@ exports.postExtendCompany = async (req, res) => {
         const newGrace = new Date(newExpiry);
         newGrace.setDate(newGrace.getDate() + 3);
 
+        const periodMonths = parseInt(months) || 1;
+        let plan_tier = company.plan_tier || 'pro';
+        let max_branches = company.max_branches || 5;
+        let max_employees = company.max_employees || 10;
+
+        if (periodMonths === 12) {
+            plan_tier = 'enterprise';
+            max_branches = 999;
+            max_employees = 999;
+        } else if (company.plan_tier === 'trial') {
+            plan_tier = 'pro';
+            max_branches = 5;
+            max_employees = 10;
+        }
+
         await db.query(
-            "UPDATE companies SET sub_expires_at = ?, grace_period_until = ?, sub_status = 'active' WHERE id = ?",
-            [newExpiry, newGrace, id]
+            "UPDATE companies SET sub_expires_at = ?, grace_period_until = ?, sub_status = 'active', plan_tier = ?, max_branches = ?, max_employees = ? WHERE id = ?",
+            [newExpiry, newGrace, plan_tier, max_branches, max_employees, id]
+        );
+
+        AuditLog.log(
+            req.session.userId,
+            req.session.userName,
+            req.session.userRole,
+            'Platform License Extended',
+            `Memperpanjang lisensi perusahaan ID ${id} selama ${months} bulan`,
+            req.ip,
+            null
         );
 
         res.redirect('/super-admin/companies');
@@ -132,6 +173,17 @@ exports.postSuspendCompany = async (req, res) => {
     try {
         const { id } = req.body;
         await db.query("UPDATE companies SET sub_status = 'suspended' WHERE id = ?", [id]);
+
+        AuditLog.log(
+            req.session.userId,
+            req.session.userName,
+            req.session.userRole,
+            'Platform Company Suspended',
+            `Menonaktifkan / memblokir perusahaan ID ${id}`,
+            req.ip,
+            null
+        );
+
         res.redirect('/super-admin/companies');
     } catch (error) {
         res.status(500).send('Gagal memblokir perusahaan: ' + error.message);
@@ -142,6 +194,17 @@ exports.postUnsuspendCompany = async (req, res) => {
     try {
         const { id } = req.body;
         await db.query("UPDATE companies SET sub_status = 'active' WHERE id = ?", [id]);
+
+        AuditLog.log(
+            req.session.userId,
+            req.session.userName,
+            req.session.userRole,
+            'Platform Company Unsuspended',
+            `Mengaktifkan kembali perusahaan ID ${id}`,
+            req.ip,
+            null
+        );
+
         res.redirect('/super-admin/companies');
     } catch (error) {
         res.status(500).send('Gagal mengaktifkan kembali perusahaan: ' + error.message);
@@ -149,21 +212,24 @@ exports.postUnsuspendCompany = async (req, res) => {
 };
 
 exports.postApproveInvoice = async (req, res) => {
+    const connection = await db.getConnection();
     try {
+        await connection.beginTransaction();
+
         const { id } = req.body;
 
         // 1. Ambil detail invoice
-        const [invRows] = await db.query('SELECT * FROM invoices WHERE id = ?', [id]);
-        if (invRows.length === 0) return res.status(404).send('Invoice tidak ditemukan.');
+        const [invRows] = await connection.query('SELECT * FROM invoices WHERE id = ?', [id]);
+        if (invRows.length === 0) throw new Error('Invoice tidak ditemukan.');
 
         const invoice = invRows[0];
-        if (invoice.status !== 'pending') return res.status(400).send('Invoice sudah diproses sebelumnya.');
+        if (invoice.status !== 'pending') throw new Error('Invoice sudah diproses sebelumnya.');
 
         // 2. Tandai approved
-        await db.query("UPDATE invoices SET status = 'approved', approved_at = CURRENT_TIMESTAMP WHERE id = ?", [id]);
+        await connection.query("UPDATE invoices SET status = 'approved', approved_at = CURRENT_TIMESTAMP WHERE id = ?", [id]);
 
         // 3. Update masa aktif perusahaan
-        const [compRows] = await db.query('SELECT * FROM companies WHERE id = ?', [invoice.company_id]);
+        const [compRows] = await connection.query('SELECT * FROM companies WHERE id = ?', [invoice.company_id]);
         const company = compRows[0];
         
         let baseDate = new Date(company.sub_expires_at);
@@ -176,14 +242,44 @@ exports.postApproveInvoice = async (req, res) => {
         const newGrace = new Date(newExpiry);
         newGrace.setDate(newGrace.getDate() + 3);
 
-        await db.query(
-            "UPDATE companies SET sub_expires_at = ?, grace_period_until = ?, sub_status = 'active' WHERE id = ?",
-            [newExpiry, newGrace, invoice.company_id]
+        const periodMonths = parseInt(invoice.billing_period) || 1;
+        let plan_tier = company.plan_tier || 'pro';
+        let max_branches = company.max_branches || 5;
+        let max_employees = company.max_employees || 10;
+
+        if (periodMonths === 12) {
+            plan_tier = 'enterprise';
+            max_branches = 999;
+            max_employees = 999;
+        } else if (company.plan_tier === 'trial') {
+            plan_tier = 'pro';
+            max_branches = 5;
+            max_employees = 10;
+        }
+
+        await connection.query(
+            "UPDATE companies SET sub_expires_at = ?, grace_period_until = ?, sub_status = 'active', plan_tier = ?, max_branches = ?, max_employees = ? WHERE id = ?",
+            [newExpiry, newGrace, plan_tier, max_branches, max_employees, invoice.company_id]
+        );
+
+        await connection.commit();
+
+        AuditLog.log(
+            req.session.userId,
+            req.session.userName,
+            req.session.userRole,
+            'Platform Invoice Approved',
+            `Menyetujui invoice transfer ID ${id} senilai Rp ${invoice.amount.toLocaleString('id-ID')} untuk Perusahaan ID ${invoice.company_id}`,
+            req.ip,
+            null
         );
 
         res.redirect('/super-admin/dashboard');
     } catch (error) {
+        await connection.rollback();
         res.status(500).send('Gagal memproses persetujuan invoice: ' + error.message);
+    } finally {
+        connection.release();
     }
 };
 
@@ -191,6 +287,17 @@ exports.postRejectInvoice = async (req, res) => {
     try {
         const { id } = req.body;
         await db.query("UPDATE invoices SET status = 'rejected' WHERE id = ?", [id]);
+
+        AuditLog.log(
+            req.session.userId,
+            req.session.userName,
+            req.session.userRole,
+            'Platform Invoice Rejected',
+            `Menolak bukti transfer untuk invoice ID ${id}`,
+            req.ip,
+            null
+        );
+
         res.redirect('/super-admin/dashboard');
     } catch (error) {
         res.status(500).send('Gagal menolak bukti transfer: ' + error.message);
@@ -204,6 +311,17 @@ exports.postUpdateSettings = async (req, res) => {
             'UPDATE saas_settings SET trial_days_default = ?, price_per_month = ?, bank_account_info = ? WHERE id = 1',
             [trial_days_default, price_per_month, bank_account_info]
         );
+
+        AuditLog.log(
+            req.session.userId,
+            req.session.userName,
+            req.session.userRole,
+            'Platform Settings Updated',
+            `Memperbarui konfigurasi global SaaS (Trial: ${trial_days_default} hari, Harga: Rp ${price_per_month})`,
+            req.ip,
+            null
+        );
+
         res.redirect('/super-admin/dashboard');
     } catch (error) {
         res.status(500).send('Gagal memperbarui konfigurasi global: ' + error.message);
@@ -218,6 +336,17 @@ exports.postAddPromo = async (req, res) => {
             'INSERT INTO promo_codes (code, discount_percent, discount_amount, trial_extension_days, expires_at, is_active) VALUES (?, ?, ?, ?, ?, 1)',
             [code.trim().toUpperCase(), discount_percent || 0, discount_amount || 0.00, trial_extension_days || 0, expDate]
         );
+
+        AuditLog.log(
+            req.session.userId,
+            req.session.userName,
+            req.session.userRole,
+            'Platform Promo Created',
+            `Menerbitkan kode promo baru: ${code.trim().toUpperCase()} (Diskon: ${discount_percent || 0}%, Flat: Rp ${discount_amount || 0}, Bonus: ${trial_extension_days || 0} hari)`,
+            req.ip,
+            null
+        );
+
         res.redirect('/super-admin/dashboard');
     } catch (error) {
         res.status(500).send('Gagal membuat kode voucher: ' + error.message);
@@ -228,6 +357,17 @@ exports.postTogglePromo = async (req, res) => {
     try {
         const { id, is_active } = req.body;
         await db.query('UPDATE promo_codes SET is_active = ? WHERE id = ?', [parseInt(is_active) === 1 ? 1 : 0, id]);
+
+        AuditLog.log(
+            req.session.userId,
+            req.session.userName,
+            req.session.userRole,
+            'Platform Promo Toggled',
+            `Mengubah status keaktifan promo ID ${id} menjadi ${parseInt(is_active) === 1 ? 'Aktif' : 'Nonaktif'}`,
+            req.ip,
+            null
+        );
+
         res.redirect('/super-admin/dashboard');
     } catch (error) {
         res.status(500).send('Gagal mengubah status keaktifan voucher: ' + error.message);
@@ -246,22 +386,38 @@ exports.postImpersonateCompany = async (req, res) => {
 
         const owner = ownerRows[0];
 
-        // 2. Simpan kredensial Super Admin ke session agar bisa kembali
-        req.session.originalSuperAdmin = {
+        // 2. Simpan kredensial Super Admin sebelum meregenerasi sesi
+        const originalSuperAdmin = {
             userId: req.session.userId,
             userName: req.session.userName,
             userRole: req.session.userRole
         };
+        const clientIp = req.ip;
 
-        // 3. Ubah session menjadi Owner perusahaan target
-        req.session.userId = owner.id;
-        req.session.userName = owner.name;
-        req.session.userRole = owner.role;
-        req.session.branchId = owner.branch_id;
-        req.session.companyId = owner.company_id;
-        req.session.isImpersonating = true;
+        // 3. Regenerasi sesi untuk pertahanan Session Fixation
+        req.session.regenerate((err) => {
+            if (err) return res.status(500).send('Gagal meregenerasi sesi keamanan.');
 
-        res.redirect('/');
+            req.session.originalSuperAdmin = originalSuperAdmin;
+            req.session.userId = owner.id;
+            req.session.userName = owner.name;
+            req.session.userRole = owner.role;
+            req.session.branchId = owner.branch_id;
+            req.session.companyId = owner.company_id;
+            req.session.isImpersonating = true;
+
+            AuditLog.log(
+                originalSuperAdmin.userId,
+                originalSuperAdmin.userName,
+                originalSuperAdmin.userRole,
+                'Platform Impersonation Started',
+                `Memulai mode impersonasi sebagai Owner pada Perusahaan ID ${id}`,
+                clientIp,
+                null
+            );
+
+            res.redirect('/');
+        });
     } catch (error) {
         res.status(500).send('Gagal melakukan impersonasi ruko: ' + error.message);
     }
@@ -270,20 +426,127 @@ exports.postImpersonateCompany = async (req, res) => {
 exports.stopImpersonating = (req, res) => {
     try {
         if (req.session.originalSuperAdmin) {
-            // Kembalikan kredensial Super Admin dari session
-            req.session.userId = req.session.originalSuperAdmin.userId;
-            req.session.userName = req.session.originalSuperAdmin.userName;
-            req.session.userRole = req.session.originalSuperAdmin.userRole;
-            req.session.branchId = null;
-            req.session.companyId = null;
-            
-            delete req.session.originalSuperAdmin;
-            delete req.session.isImpersonating;
+            const originalSuperAdmin = req.session.originalSuperAdmin;
+            const clientIp = req.ip;
 
-            return res.redirect('/super-admin/dashboard');
+            AuditLog.log(
+                originalSuperAdmin.userId,
+                originalSuperAdmin.userName,
+                originalSuperAdmin.userRole,
+                'Platform Impersonation Stopped',
+                'Menghentikan mode impersonasi dan kembali ke dashboard Super Admin',
+                clientIp,
+                null
+            );
+
+            // Regenerasi sesi saat menghentikan impersonasi untuk mengembalikan hak akses penuh super_admin secara aman
+            req.session.regenerate((err) => {
+                if (err) return res.status(500).send('Gagal meregenerasi sesi keamanan.');
+
+                req.session.userId = originalSuperAdmin.userId;
+                req.session.userName = originalSuperAdmin.userName;
+                req.session.userRole = originalSuperAdmin.userRole;
+                req.session.branchId = null;
+                req.session.companyId = null;
+                
+                return res.redirect('/super-admin/dashboard');
+            });
+            return;
         }
         res.redirect('/auth/logout');
     } catch (error) {
         res.status(500).send('Gagal menghentikan mode penyamaran: ' + error.message);
+    }
+};
+
+exports.getBroadcastsPage = async (req, res) => {
+    try {
+        const [broadcasts] = await db.query('SELECT * FROM system_broadcasts ORDER BY created_at DESC');
+        res.render('super-admin/broadcasts', { broadcasts });
+    } catch (error) {
+        res.status(500).send('Gagal memuat pengumuman sistem: ' + error.message);
+    }
+};
+
+exports.postAddBroadcast = async (req, res) => {
+    try {
+        const { title, message } = req.body;
+        await db.query(
+            'INSERT INTO system_broadcasts (title, message, is_active) VALUES (?, ?, 1)',
+            [title, message]
+        );
+
+        AuditLog.log(
+            req.session.userId,
+            req.session.userName,
+            req.session.userRole,
+            'Platform Broadcast Created',
+            `Membuat pengumuman siaran global baru: "${title}"`,
+            req.ip,
+            null
+        );
+
+        res.redirect('/super-admin/broadcasts');
+    } catch (error) {
+        res.status(500).send('Gagal membuat pengumuman baru: ' + error.message);
+    }
+};
+
+exports.postToggleBroadcast = async (req, res) => {
+    try {
+        const { id, is_active } = req.body;
+        await db.query('UPDATE system_broadcasts SET is_active = ? WHERE id = ?', [parseInt(is_active) === 1 ? 1 : 0, id]);
+
+        AuditLog.log(
+            req.session.userId,
+            req.session.userName,
+            req.session.userRole,
+            'Platform Broadcast Toggled',
+            `Mengubah status keaktifan siaran global ID ${id} menjadi ${parseInt(is_active) === 1 ? 'Aktif' : 'Nonaktif'}`,
+            req.ip,
+            null
+        );
+
+        res.redirect('/super-admin/broadcasts');
+    } catch (error) {
+        res.status(500).send('Gagal mengubah status pengumuman: ' + error.message);
+    }
+};
+
+exports.getTicketsPage = async (req, res) => {
+    try {
+        const [tickets] = await db.query(`
+            SELECT t.*, c.name AS company_name 
+            FROM support_tickets t 
+            JOIN companies c ON t.company_id = c.id 
+            ORDER BY t.status ASC, t.created_at DESC
+        `);
+        res.render('super-admin/tickets', { tickets });
+    } catch (error) {
+        res.status(500).send('Gagal memuat tiket bantuan: ' + error.message);
+    }
+};
+
+exports.postReplyTicket = async (req, res) => {
+    try {
+        const { id, reply_message } = req.body;
+        await db.query(
+            "UPDATE support_tickets SET reply_message = ?, status = 'resolved', replied_at = CURRENT_TIMESTAMP WHERE id = ?",
+            [reply_message, id]
+        );
+
+        AuditLog.log(
+            req.session.userId,
+            req.session.userName,
+            req.session.userRole,
+            'Platform Ticket Replied',
+            `Menjawab tiket bantuan pelanggan ID ${id}`,
+            req.ip,
+            null
+        );
+
+        res.redirect('/super-admin/tickets');
+    } catch (error) {
+        res.status(500).send('Gagal menanggapi tiket bantuan: ' + error.message);
     }
 };
