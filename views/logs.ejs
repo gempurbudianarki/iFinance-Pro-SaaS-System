@@ -54,11 +54,11 @@
                                 <td class="p-3 font-bold text-slate-500 font-outfit"><%= log.branch_name %></td>
                                 <td class="p-3 font-bold text-slate-800 font-outfit">Penjualan <%= log.model_name %> <span class="text-slate-400 font-normal text-[10px] ml-1">(<%= log.variant %>)</span></td>
                                 <td class="p-3 text-center font-black text-sky-600"><%= log.quantity %> Unit</td>
-                                <td class="p-3 text-right text-slate-500 font-medium">Rp <%= log.total_cost_price.toLocaleString('id-ID') %></td>
-                                <td class="p-3 text-right text-slate-800 font-bold">Rp <%= log.total_selling_price.toLocaleString('id-ID') %></td>
+                                <td class="p-3 text-right text-slate-500 font-medium">Rp <%= parseFloat(log.total_cost_price).toLocaleString('id-ID') %></td>
+                                <td class="p-3 text-right text-slate-800 font-bold">Rp <%= parseFloat(log.total_selling_price).toLocaleString('id-ID') %></td>
                                 <td class="p-3 text-right">
                                     <span class="inline-block px-2.5 py-1 rounded-lg text-[10px] font-black tracking-wider bg-emerald-500/10 text-emerald-600 border border-emerald-500/20 uppercase font-outfit">
-                                        + Rp <%= log.profit.toLocaleString('id-ID') %>
+                                        + Rp <%= parseFloat(log.profit).toLocaleString('id-ID') %>
                                     </span>
                                 </td>
                                 <td class="p-3 text-center">
@@ -68,6 +68,7 @@
                                             data-model="<%= log.model_name %> (<%= log.variant %>)"
                                             data-qty="<%= log.quantity %>"
                                             data-total="<%= log.total_selling_price %>"
+                                            data-tax="<%= log.tax_amount || 0 %>"
                                             data-date="<%= new Date(log.transaction_date).toLocaleString('id-ID') %>"
                                             class="bg-blue-500/10 text-blue-600 hover:bg-blue-600 hover:text-white px-2.5 py-1 rounded-lg border border-blue-500/20 transition text-[9px] font-bold cursor-pointer font-outfit">
                                         Struk
@@ -119,7 +120,7 @@
                                 <td class="p-3 text-center text-slate-400 font-medium"><%= new Date(log.expense_date).toLocaleString('id-ID') %></td>
                                 <td class="p-3 text-right">
                                     <span class="inline-block px-2.5 py-1 rounded-lg text-[10px] font-black tracking-wider bg-rose-500/10 text-rose-600 border border-rose-500/20 uppercase font-outfit">
-                                        - Rp <%= log.amount.toLocaleString('id-ID') %>
+                                        - Rp <%= parseFloat(log.amount).toLocaleString('id-ID') %>
                                     </span>
                                 </td>
                             </tr>
@@ -158,8 +159,16 @@
                 <span class="text-slate-400 print:text-slate-500 font-medium">Harga Satuan:</span>
                 <span class="font-bold text-slate-600 print:text-slate-700" id="invPrice"></span>
             </div>
+            <div class="flex justify-between border-t border-slate-100 print:border-black/5 pt-2">
+                <span class="text-slate-400 print:text-slate-500 font-medium">DPP (Dasar Pengenaan Pajak):</span>
+                <span class="font-bold text-slate-600 print:text-slate-700" id="invDpp"></span>
+            </div>
+            <div class="flex justify-between border-t border-slate-100 print:border-black/5 pt-2">
+                <span class="text-slate-400 print:text-slate-500 font-medium">PPN 11%:</span>
+                <span class="font-bold text-slate-600 print:text-slate-700" id="invTax"></span>
+            </div>
             <div class="flex justify-between text-xs border-t-2 border-slate-100 print:border-black/10 pt-2 font-bold">
-                <span class="text-slate-800 print:text-black">Total Transaksi:</span>
+                <span class="text-slate-800 print:text-black">Total Transaksi (Net):</span>
                 <span class="text-emerald-600 print:text-emerald-600 font-black text-sm" id="invTotal"></span>
             </div>
         </div>
@@ -222,15 +231,28 @@
         const model = button.getAttribute('data-model');
         const qty = parseInt(button.getAttribute('data-qty'));
         const total = parseFloat(button.getAttribute('data-total'));
+        let tax = parseFloat(button.getAttribute('data-tax')) || 0;
         const date = button.getAttribute('data-date');
         
+        // If tax is 0 and total is not 0 (e.g. for legacy entries), calculate 11% inclusive fallback
+        if (tax === 0 && total !== 0) {
+            tax = total - (total / 1.11);
+        }
+        
+        const dpp = total - tax;
         const price = total / qty;
         
-        document.getElementById('invId').innerText = `#PO-IFN-${id}`;
+        // Check if this is a refund invoice (has negative total)
+        const isRefund = total < 0;
+        const displayId = isRefund ? `#REF-IFN-${id}` : `#PO-IFN-${id}`;
+        
+        document.getElementById('invId').innerText = displayId;
         document.getElementById('invBranchName').innerText = branch;
         document.getElementById('invModel').innerText = model;
         document.getElementById('invQty').innerText = `${qty} Unit`;
         document.getElementById('invPrice').innerText = `Rp ${price.toLocaleString('id-ID')}`;
+        document.getElementById('invDpp').innerText = `Rp ${dpp.toLocaleString('id-ID', {maximumFractionDigits: 2})}`;
+        document.getElementById('invTax').innerText = `Rp ${tax.toLocaleString('id-ID', {maximumFractionDigits: 2})}`;
         document.getElementById('invTotal').innerText = `Rp ${total.toLocaleString('id-ID')}`;
         document.getElementById('invDate').innerText = date;
         

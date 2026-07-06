@@ -3,15 +3,15 @@
 <!-- Header and Summary Controls -->
 <div class="mb-8 flex flex-col md:flex-row md:items-center md:justify-between border-b-2 border-slate-100 pb-6 gap-4 relative z-10">
     <div>
-        <div class="flex items-center space-x-2 text-[10px] font-bold text-sky-600 uppercase tracking-widest mb-1.5 font-outfit">
+        <div class="flex items-center space-x-2 text-[10px] font-bold text-sky-500 uppercase tracking-widest mb-1.5 font-outfit">
             <span class="flex h-2.5 w-2.5 relative">
                 <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-sky-400 opacity-75"></span>
                 <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-sky-500"></span>
             </span>
             <span>Real-time Financial Monitor</span>
         </div>
-        <h2 class="text-3xl font-black text-slate-800 tracking-tight font-outfit">Analitik Bisnis & Keuangan</h2>
-        <p class="text-slate-500 text-xs mt-1">Laporan terpadu likuiditas kas, valuasi inventaris, dan pergerakan margin profit ritel.</p>
+        <h2 class="text-2xl font-black text-slate-800 tracking-tight font-outfit">Analitik Bisnis & Keuangan</h2>
+        <p class="text-slate-400 text-xs mt-1 font-medium">Laporan terpadu likuiditas kas, valuasi inventaris, dan pergerakan margin profit ritel.</p>
     </div>
     
     <div class="flex flex-wrap items-center gap-3">
@@ -47,12 +47,16 @@
   const lowStockProducts = products.filter(p => p.stock <= 2);
   if (lowStockProducts.length > 0) { 
 %>
-    <div class="clay-card bg-rose-500/10 border-rose-500/20 text-rose-700 p-4 mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 relative z-10 animate-pulse">
+    <div class="clay-card bg-rose-500/10 border-rose-500/20 text-rose-700 p-4 mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 relative z-10">
         <div class="flex items-center gap-3">
-            <span class="p-2 bg-rose-100 text-rose-600 rounded-xl">
+            <span class="p-2 bg-rose-100 text-rose-600 rounded-xl relative">
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
                 </svg>
+                <span class="absolute -top-1 -right-1 flex h-2.5 w-2.5">
+                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
+                    <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-rose-500"></span>
+                </span>
             </span>
             <div>
                 <h4 class="text-xs font-black uppercase tracking-wider font-outfit">Peringatan Stok Kritis!</h4>
@@ -166,7 +170,7 @@
     </div>
 
     <!-- Chart Analytics Container (White Clay) -->
-    <div class="lg:col-span-3 clay-card p-6 flex flex-col justify-between h-full min-h-[380px]">
+    <div class="lg:col-span-2 clay-card p-6 flex flex-col justify-between h-full min-h-[380px]">
         <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-4">
             <div>
                 <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wider font-outfit">Grafik Arus Keuangan</h3>
@@ -186,9 +190,25 @@
             <canvas id="tradingFinansialChart"></canvas>
         </div>
     </div>
+
+    <!-- Expense Breakdown Chart (White Clay) -->
+    <div class="lg:col-span-1 clay-card p-6 flex flex-col justify-between h-full min-h-[380px]">
+        <div class="border-b border-slate-100 pb-4 mb-4">
+            <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wider font-outfit">Alokasi Pengeluaran</h3>
+            <p class="text-slate-400 text-[10px] font-medium mt-0.5">Distribusi biaya operasional berdasarkan kategori.</p>
+        </div>
+
+        <div class="flex-grow w-full h-[210px] relative flex items-center justify-center">
+            <canvas id="expenseCategoryChart"></canvas>
+        </div>
+
+        <div id="expenseLegend" class="flex flex-wrap gap-2 justify-center pt-3 text-[9px] font-bold text-slate-500">
+            <!-- Custom Legends populated by JS -->
+        </div>
+    </div>
 </div>
 
-
+<div id="selected-branch-data" data-branch="<%= selectedBranch || '' %>" class="hidden"></div>
 
 <script>
     let tradingChart = null;
@@ -221,7 +241,7 @@
         const select = document.getElementById('timeFilterSelect');
         if (!select) return;
         const selectedFilter = select.value;
-        const selectedBranch = "<%= selectedBranch || '' %>";
+        const selectedBranch = document.getElementById('selected-branch-data').getAttribute('data-branch');
         
         fetch(`/finance/dashboard?filter=${selectedFilter}&branch_id=${selectedBranch}`, {
             headers: { 'X-Requested-With': 'XMLHttpRequest' }
@@ -230,6 +250,9 @@
         .then(data => {
             if (data && data.chartData) {
                 renderChartInstance(data.chartData.labels, data.chartData.income, data.chartData.expense);
+            }
+            if (data && data.expenseBreakdown) {
+                renderDoughnutChartInstance(data.expenseBreakdown);
             }
         })
         .catch(err => console.error("Gagal memuat data filter grafik:", err));
@@ -297,12 +320,12 @@
                     tooltip: {
                         mode: 'index',
                         intersect: false,
-                        backgroundColor: '#0f172a',
-                        titleColor: '#94a3b8',
-                        titleFont: { family: 'IBM Plex Sans', size: 10, weight: 'bold' },
-                        bodyColor: '#f8fafc',
-                        bodyFont: { family: 'IBM Plex Sans', size: 11, weight: 'bold' },
-                        borderColor: 'rgba(255, 255, 255, 0.05)',
+                        backgroundColor: '#ffffff',
+                        titleColor: '#64748b',
+                        titleFont: { family: 'Inter', size: 10, weight: 'bold' },
+                        bodyColor: '#1e293b',
+                        bodyFont: { family: 'Inter', size: 11, weight: 'bold' },
+                        borderColor: 'rgba(100, 116, 139, 0.15)',
                         borderWidth: 1.5,
                         padding: 12,
                         cornerRadius: 12,
@@ -321,20 +344,119 @@
                 },
                 scales: {
                     x: { 
-                        grid: { color: 'rgba(255, 255, 255, 0.05)', drawBorder: false }, 
-                        ticks: { color: '#94a3b8', font: { family: 'IBM Plex Sans', size: 9, weight: 'semibold' } } 
+                        grid: { color: 'rgba(100, 116, 139, 0.08)', drawBorder: false }, 
+                        ticks: { color: '#94a3b8', font: { family: 'Inter', size: 9, weight: 'semibold' } } 
                     },
                     y: { 
-                        grid: { color: 'rgba(255, 255, 255, 0.05)', drawBorder: false }, 
+                        grid: { color: 'rgba(100, 116, 139, 0.08)', drawBorder: false }, 
                         ticks: { 
                             color: '#94a3b8', 
-                            font: { family: 'IBM Plex Sans', size: 9, weight: 'semibold' }, 
+                            font: { family: 'Inter', size: 9, weight: 'semibold' }, 
                             callback: v => v >= 1000000 ? (v/1000000)+' Jt' : v 
                         } 
                     }
                 }
             }
         });
+    }
+
+    let doughnutChart = null;
+
+    function renderDoughnutChartInstance(breakdownData) {
+        const canvas = document.getElementById('expenseCategoryChart');
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+
+        if (doughnutChart !== null) {
+            doughnutChart.destroy();
+        }
+
+        // Fallback data if no expenses recorded
+        let labels = breakdownData.map(d => d.category);
+        let data = breakdownData.map(d => d.total);
+
+        if (labels.length === 0 || data.every(v => v === 0)) {
+            labels = ['Belum Ada Biaya'];
+            data = [1]; // Render a flat single grey sector
+        }
+
+        const backgroundColors = [
+            'rgba(139, 92, 246, 0.7)', // Purple
+            'rgba(244, 63, 94, 0.7)',  // Rose
+            'rgba(245, 158, 11, 0.7)',  // Amber
+            'rgba(14, 165, 233, 0.7)',  // Sky Blue
+            'rgba(16, 185, 129, 0.7)',  // Emerald Green
+            'rgba(148, 163, 184, 0.4)'  // Grey (for fallback)
+        ];
+        
+        const borderColors = [
+            '#8b5cf6',
+            '#f43f5e',
+            '#f59e0b',
+            '#0ea5e9',
+            '#10b981',
+            '#cbd5e1'
+        ];
+
+        doughnutChart = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: labels,
+                datasets: [{
+                    data: data,
+                    backgroundColor: labels[0] === 'Belum Ada Biaya' ? ['#f1f5f9'] : backgroundColors,
+                    borderColor: labels[0] === 'Belum Ada Biaya' ? ['#cbd5e1'] : borderColors,
+                    borderWidth: 2,
+                    hoverOffset: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: '#ffffff',
+                        titleColor: '#64748b',
+                        titleFont: { family: 'Inter', size: 10, weight: 'bold' },
+                        bodyColor: '#1e293b',
+                        bodyFont: { family: 'Inter', size: 11, weight: 'bold' },
+                        borderColor: 'rgba(100, 116, 139, 0.15)',
+                        borderWidth: 1.5,
+                        padding: 10,
+                        cornerRadius: 10,
+                        callbacks: {
+                            label: function (context) {
+                                if (context.label === 'Belum Ada Biaya') return 'Belum Ada Biaya';
+                                const value = context.parsed;
+                                return ' ' + context.label + ': ' + new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(value);
+                            }
+                        }
+                    }
+                },
+                cutout: '72%'
+            }
+        });
+
+        // Generate Custom Legend list dynamically
+        const legendContainer = document.getElementById('expenseLegend');
+        if (legendContainer) {
+            legendContainer.innerHTML = '';
+            if (labels[0] === 'Belum Ada Biaya') {
+                legendContainer.innerHTML = '<span class="text-slate-400 italic font-medium">Belum ada pengeluaran di filter ini</span>';
+            } else {
+                labels.forEach((label, idx) => {
+                    const color = borderColors[idx % borderColors.length];
+                    const val = data[idx];
+                    legendContainer.innerHTML += `
+                        <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-100 shadow-sm">
+                            <span class="w-2.5 h-2.5 rounded-full" style="background-color: ${color}"></span>
+                            <span class="text-slate-600 font-semibold">${label} <span class="text-slate-400 font-normal">(Rp ${val.toLocaleString('id-ID')})</span></span>
+                        </div>
+                    `;
+                });
+            }
+        }
     }
 
     // Trigger Initial Setup on Load

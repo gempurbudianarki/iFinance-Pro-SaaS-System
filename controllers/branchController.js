@@ -56,16 +56,37 @@ exports.editBranch = async (req, res) => {
             return res.status(403).send('Akses ditolak: Hanya Owner yang dapat memperbarui informasi cabang.');
         }
         const { id, name, location } = req.body;
-        await Branch.updateBranch(req.session.companyId, id, name, location);
+        const companyId = req.session.companyId;
+
+        // Fetch old branch details
+        const [oldBranchRows] = await db.query('SELECT name, location FROM branches WHERE id = ? AND company_id = ?', [id, companyId]);
+        if (oldBranchRows.length === 0) {
+            return res.status(404).send('Cabang tidak ditemukan.');
+        }
+        const oldBranch = oldBranchRows[0];
+
+        await Branch.updateBranch(companyId, id, name, location);
+
+        // Generate JSON diff log
+        const changes = {};
+        if (oldBranch.name !== name) changes.name = { old: oldBranch.name, new: name };
+        if (oldBranch.location !== location) changes.location = { old: oldBranch.location, new: location };
+
+        const detailsObj = {
+            action: 'UPDATE_BRANCH',
+            target_table: 'branches',
+            record_id: parseInt(id),
+            changes: changes
+        };
 
         AuditLog.log(
             req.session.userId,
             req.session.userName,
             req.session.userRole,
             'Branch Updated',
-            `Memperbarui informasi cabang ID ${id}: Nama=${name}, Lokasi=${location}`,
+            JSON.stringify(detailsObj),
             req.ip,
-            req.session.companyId
+            companyId
         );
 
         res.redirect('/branches');

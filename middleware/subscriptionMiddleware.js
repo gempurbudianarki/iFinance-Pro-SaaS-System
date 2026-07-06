@@ -9,6 +9,8 @@ module.exports = async (req, res, next) => {
     const allowedPaths = [
         '/select-plan',
         '/billing/select-trial',
+        '/billing/create-transaction',
+        '/billing/webhook',
         '/finance/billing', 
         '/finance/billing/pay', 
         '/auth/check-promo',

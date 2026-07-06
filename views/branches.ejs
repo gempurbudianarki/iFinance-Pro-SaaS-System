@@ -10,7 +10,7 @@
             </span>
         </div>
         <h2 class="text-2xl font-black text-slate-800 tracking-tight font-outfit leading-none">Manajemen Jaringan Cabang</h2>
-        <p class="text-xs text-slate-400 mt-1.5 font-medium">Kelola semua cabang ruko ritel — tambah lokasi baru atau hapus cabang yang sudah tutup.</p>
+        <p class="text-xs text-slate-400 mt-1.5 font-medium">Kelola semua cabang ruko ritel -- tambah lokasi baru atau hapus cabang yang sudah tutup.</p>
     </div>
     <span class="px-3 py-1.5 bg-white/80 rounded-xl border border-slate-100 text-[9px] font-black text-slate-500 font-outfit shadow-sm"><%= branches.length %> cabang aktif</span>
 </div>
@@ -30,7 +30,7 @@
             <form action="/branches/add" method="POST" class="space-y-4 text-xs">
                 <div>
                     <label class="block text-slate-500 font-bold mb-1.5 uppercase tracking-wider text-[9px]">Nama Cabang / Toko</label>
-                    <input type="text" name="name" placeholder="Contoh: iFinance — Cabang Surabaya" required class="w-full p-3.5 clay-input rounded-2xl">
+                    <input type="text" name="name" placeholder="Contoh: iFinance -- Cabang Surabaya" required class="w-full p-3.5 clay-input rounded-2xl">
                 </div>
                 <div>
                     <label class="block text-slate-500 font-bold mb-1.5 uppercase tracking-wider text-[9px]">Alamat Lengkap</label>
@@ -81,7 +81,7 @@
                             
                             <% if (user.role === 'owner') { %>
                                 <div class="flex items-center gap-2 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
-                                    <button onclick="openEditBranch('<%= branch.id %>', '<%= branch.name.replace(/'/g, "\\'") %>', '<%= branch.location.replace(/'/g, "\\'") %>')" 
+                                    <button data-id="<%= branch.id %>" data-name="<%= branch.name %>" data-location="<%= branch.location %>" onclick="openEditBranch(this)" 
                                         class="cursor-pointer text-indigo-600 hover:text-indigo-800 bg-indigo-50 hover:bg-indigo-100 border border-indigo-100 p-2 rounded-xl transition-all">
                                         <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
                                     </button>
@@ -129,7 +129,10 @@
     </div>
 </div>
 <script>
-    function openEditBranch(id, name, location) {
+    function openEditBranch(btn) {
+        const id = btn.getAttribute('data-id');
+        const name = btn.getAttribute('data-name');
+        const location = btn.getAttribute('data-location');
         document.getElementById('editBranchId').value = id;
         document.getElementById('editBranchName').value = name;
         document.getElementById('editBranchLocation').value = location;

@@ -1,150 +1,187 @@
 <%- include('layouts/header') %>
 
 <!-- Page Title -->
-<div class="mb-8 relative z-10">
-    <h2 class="text-3xl font-black text-slate-100 tracking-tight font-outfit">Siklus Hidup & Billing Langganan</h2>
-    <p class="text-slate-400 text-xs mt-1">Perpanjang masa aktif lisensi SaaS toko Anda, kelola tagihan pembayaran, dan pantau riwayat invoice.</p>
+<div class="mb-8 relative z-10 fade-up">
+    <h2 class="text-2xl font-black text-slate-800 tracking-tight font-outfit">Siklus Hidup & Billing Langganan</h2>
+    <p class="text-slate-400 text-xs mt-1 font-medium">Perpanjang masa aktif lisensi SaaS toko Anda, kelola tagihan pembayaran, dan pantau riwayat invoice secara otomatis.</p>
 </div>
 
+<!-- Billing status message query banners -->
+<% if (typeof query !== 'undefined' && query.upgrade_needed) { %>
+    <div class="mb-8 p-4 rounded-2xl border bg-amber-50 border-amber-100 text-amber-800 text-xs font-semibold flex items-start gap-3 relative z-10 shadow-sm fade-up">
+        <span class="p-1 bg-amber-100 rounded-lg text-amber-600">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
+        </span>
+        <div>
+            <p class="font-extrabold text-amber-900">Perlu Upgrade Lisensi Ruko!</p>
+            <p class="text-[10px] text-amber-700 mt-0.5 leading-relaxed">
+                <% if (query.upgrade_needed === 'audit') { %>
+                    Fitur **Log Audit Trail** terperinci memerlukan lisensi **Paket PRO** atau **Enterprise**.
+                <% } else if (query.upgrade_needed === 'imei') { %>
+                    Fitur input **Serial IMEI & Mutasi Stok Serial** memerlukan lisensi **Paket ENTERPRISE**.
+                <% } %>
+                Silakan lakukan penyesuaian atau tingkatkan paket berlangganan ruko Anda di bawah ini untuk membuka akses.
+            </p>
+        </div>
+    </div>
+<% } %>
+
+<% if (typeof query !== 'undefined' && query.pay_success === 'true') { %>
+    <div class="mb-8 p-4 rounded-2xl border bg-emerald-50 border-emerald-100 text-emerald-800 text-xs font-semibold flex items-center gap-3 relative z-10 shadow-sm fade-up animate-pulse-subtle">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.6)]"></span>
+        <span>Pembayaran Anda sukses diproses dan diverifikasi! Masa aktif dan limitasi paket ruko Anda telah diperbarui secara langsung.</span>
+    </div>
+<% } else if (typeof query !== 'undefined' && query.pay_pending === 'true') { %>
+    <div class="mb-8 p-4 rounded-2xl border bg-amber-50 border-amber-100 text-amber-800 text-xs font-semibold flex items-center gap-3 relative z-10 shadow-sm fade-up">
+        <span class="w-2.5 h-2.5 rounded-full bg-amber-500 animate-ping"></span>
+        <span>Pembayaran Anda masih pending atau sedang dalam proses. Silakan selesaikan pembayaran Anda di gerai / aplikasi perbankan Anda.</span>
+    </div>
+<% } else if (typeof query !== 'undefined' && query.pay_failed === 'true') { %>
+    <div class="mb-8 p-4 rounded-2xl border bg-rose-50 border-rose-100 text-rose-800 text-xs font-semibold flex items-center gap-3 relative z-10 shadow-sm fade-up">
+        <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+        <span>Pembayaran dibatalkan atau ditolak. Silakan lakukan proses checkout ulang untuk berlangganan.</span>
+    </div>
+<% } else if (typeof query !== 'undefined' && query.pay_error === 'not_found') { %>
+    <div class="mb-8 p-4 rounded-2xl border bg-slate-50 border-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-3 relative z-10 shadow-sm fade-up">
+        <span class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
+        <span>Transaksi belum tercatat di sistem Midtrans. Jika Anda baru saja checkout, silakan buka popup pembayaran dan pilih metode bayar terlebih dahulu.</span>
+    </div>
+<% } %>
+
 <!-- Billing and Renewal Status -->
-<div class="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8 relative z-10 items-start">
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8 relative z-10 items-stretch fade-up">
 
     <!-- Left Column: Subscription Status Card -->
     <div class="clay-card p-6 flex flex-col justify-between group">
         <div>
             <div class="flex justify-between items-start mb-4">
-                <span class="text-[10px] font-bold text-slate-450 uppercase tracking-widest font-outfit">Status Langganan</span>
-                <span class="p-2 rounded-xl border shadow-sm <%= company.sub_status === 'active' ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' : 'bg-rose-500/10 text-rose-400 border-rose-500/20' %>">
+                <span class="text-[10px] font-extrabold text-slate-500 uppercase tracking-widest font-outfit">Status Langganan</span>
+                <span class="p-2 rounded-xl border shadow-sm <%= company.sub_status === 'active' ? 'bg-emerald-50 text-emerald-600 border-emerald-100' : 'bg-rose-50 text-rose-600 border-rose-100' %>">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-4.5 w-4.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>
                 </span>
             </div>
             
-            <h3 class="text-2xl font-black font-outfit uppercase tracking-wider mb-2 <%= company.sub_status === 'active' ? 'text-emerald-400' : 'text-rose-400' %>">
+            <h3 class="text-2xl font-black font-outfit uppercase tracking-wider mb-2 <%= company.sub_status === 'active' ? 'text-emerald-500' : 'text-rose-500' %>">
                 <%= company.sub_status === 'active' ? 'AKTIF' : (company.sub_status === 'suspended' ? 'DIBLOKIR' : 'KEDALUWARSA') %>
             </h3>
             
-            <p class="text-xs text-slate-400 font-medium">
-                Berlaku hingga: <strong class="text-slate-200"><%= company.sub_expires_at ? new Date(company.sub_expires_at).toLocaleDateString('id-ID', {day: 'numeric', month: 'long', year: 'numeric'}) : 'Tidak Terbatas' %></strong>
+            <p class="text-xs text-slate-400 font-semibold">
+                Berlaku hingga: <strong class="text-slate-700"><%= company.sub_expires_at ? new Date(company.sub_expires_at).toLocaleDateString('id-ID', {day: 'numeric', month: 'long', year: 'numeric'}) : 'Tidak Terbatas' %></strong>
             </p>
 
-            <% if (locals.showGraceWarning) { %>
-                <div class="mt-4 p-3 bg-amber-500/10 border border-amber-500/20 text-amber-500 rounded-xl text-[10px] leading-relaxed">
-                    <strong>Masa Tenggang Aktif!</strong> Ruko Anda akan dikunci total dalam <strong><%= locals.graceDaysLeft %> hari</strong> jika tidak segera membayar tagihan perpanjangan.
-                </div>
-            <% } %>
+            <div class="mt-4 p-3 bg-sky-50 border border-sky-100 text-sky-700 rounded-2xl text-[10px] leading-relaxed">
+                <strong>Sisa Masa Aktif:</strong> <span class="font-extrabold text-sky-800"><%= remainingDays %> Hari</span>. Lisensi akan otomatis ditinjau berdasarkan status transaksi Midtrans.
+            </div>
         </div>
         
-        <p class="text-[10px] text-slate-500 border-t border-slate-800 pt-3 mt-6 font-medium">Sistem lisensi Multi-Tenant iFinance Pro.</p>
+        <p class="text-[10px] text-slate-400 border-t border-slate-100 pt-3 mt-6 font-bold uppercase tracking-wider">iFinance Pro Multi-Tenant System</p>
     </div>
 
-    <!-- Right Column: Renewal Form -->
-    <div class="lg:col-span-2 clay-card p-6">
-        <h3 class="text-xs font-bold mb-5 text-indigo-400 flex items-center gap-2 font-outfit uppercase tracking-wider">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-            Perpanjang Lisensi Langganan Ruko
-        </h3>
+    <!-- Right Column: Subscription Limits & Upgrade Button -->
+    <div class="lg:col-span-2 clay-card p-6 flex flex-col justify-between">
+        <div>
+            <h3 class="text-xs font-bold mb-4 text-sky-600 flex items-center gap-2 font-outfit uppercase tracking-wider">
+                <svg xmlns="http://www.w3.org/2050/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                Limitasi Paket Ruko & Cabang
+            </h3>
 
-        <form action="/finance/billing/pay" method="POST" enctype="multipart/form-data" class="space-y-4 text-xs">
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                
-                <!-- Package Option -->
-                <div>
-                    <label class="block text-slate-450 font-bold mb-1.5 pl-1.5 uppercase tracking-wider text-[10px]">Pilih Paket Lisensi</label>
-                    <% 
-                      const basePrice = parseFloat(saasSettings.price_per_month);
-                      const price1 = basePrice;
-                      const price6 = Math.round(basePrice * 6 * 0.9); // 10% discount
-                      const price12 = Math.round(basePrice * 12 * 0.83); // 17% discount
-                    %>
-                    <select name="billing_period" id="packageSelect" onchange="updateAmount()" required class="w-full p-3.5 clay-input cursor-pointer">
-                        <option value="1" data-price="<%= price1 %>">1 Bulan - Rp <%= price1.toLocaleString('id-ID') %></option>
-                        <option value="6" data-price="<%= price6 %>">6 Bulan - Rp <%= price6.toLocaleString('id-ID') %> (Hemat 10%)</option>
-                        <option value="12" data-price="<%= price12 %>">12 Bulan - Rp <%= price12.toLocaleString('id-ID') %> (Hemat 17%)</option>
-                    </select>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                <!-- Plan Tier -->
+                <div class="bg-slate-50 border border-slate-100 p-4 rounded-2xl shadow-sm text-center">
+                    <p class="text-[9px] text-slate-400 font-bold uppercase tracking-wider mb-1">Jenis Paket</p>
+                    <span class="inline-block px-3 py-1 bg-sky-100 text-sky-700 border border-sky-200 text-xs font-extrabold uppercase rounded-lg">
+                        <%= company.plan_tier ? company.plan_tier.toUpperCase() : 'TRIAL' %>
+                    </span>
                 </div>
-
-                <!-- Price view (readonly) -->
-                <div>
-                    <label class="block text-slate-450 font-bold mb-1.5 pl-1.5 uppercase tracking-wider text-[10px]">Nominal Transfer</label>
-                    <input type="text" id="amountDisplay" readonly value="Rp <%= price1.toLocaleString('id-ID') %>" class="w-full p-3.5 clay-input bg-slate-900/60 text-emerald-450 font-extrabold cursor-not-allowed">
-                    <input type="hidden" name="amount" id="amountVal" value="<%= price1 %>">
+                <!-- Branches Limit -->
+                <div class="bg-slate-50 border border-slate-100 p-4 rounded-2xl shadow-sm text-center">
+                    <p class="text-[9px] text-slate-400 font-bold uppercase tracking-wider mb-1">Maksimal Cabang</p>
+                    <p class="text-lg font-black text-slate-800 font-outfit">
+                        <%= company.max_branches >= 9999 ? 'Unlimited' : company.max_branches + ' Ruko' %>
+                    </p>
+                </div>
+                <!-- Employees Limit -->
+                <div class="bg-slate-50 border border-slate-100 p-4 rounded-2xl shadow-sm text-center">
+                    <p class="text-[9px] text-slate-400 font-bold uppercase tracking-wider mb-1">Maksimal Staf</p>
+                    <p class="text-lg font-black text-slate-800 font-outfit">
+                        <%= company.max_employees >= 9999 ? 'Unlimited' : company.max_employees + ' Orang' %>
+                    </p>
                 </div>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <!-- Promo Code -->
+            <div class="bg-indigo-50 border border-indigo-100 p-4 rounded-2xl flex items-center justify-between gap-3 text-xs leading-none mb-4">
                 <div>
-                    <label class="block text-slate-450 font-bold mb-1.5 pl-1.5 uppercase tracking-wider text-[10px]">Kode Voucher / Promo (Opsional)</label>
-                    <div class="flex gap-2">
-                        <input type="text" name="promo_code" id="promoCodeInput" placeholder="Contoh: HEMAT50K" class="flex-grow p-3.5 clay-input uppercase text-xs">
-                        <button type="button" onclick="applyBillingVoucher()" class="px-5 py-3 bg-slate-800 hover:bg-slate-700 text-white rounded-xl border border-slate-700 text-[10px] font-bold font-outfit uppercase transition">Terapkan</button>
-                    </div>
-                    <p id="promoFeedback" class="text-[10px] mt-1.5 pl-1.5 hidden"></p>
+                    <p class="text-[9px] text-slate-400 font-bold uppercase tracking-wider">Keuntungan Upgrade</p>
+                    <p class="font-extrabold text-slate-700 text-xs mt-1">Dapatkan kapasitas tak terbatas dan multi-database fisik terisolasi.</p>
                 </div>
             </div>
+        </div>
 
-            <!-- Transfer bank details info banner -->
-            <div class="bg-indigo-950/40 border border-indigo-900/40 p-4 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs leading-none">
-                <div>
-                    <p class="text-[9px] text-slate-500 font-bold uppercase tracking-wider">Rekening Transfer Langganan</p>
-                    <p class="font-extrabold text-slate-200 text-sm font-outfit mt-1"><%= saasSettings.bank_account_info %></p>
-                </div>
-                <div class="text-left md:text-right">
-                    <p class="text-[9px] text-slate-500 font-bold uppercase tracking-wider">Paket Ritel</p>
-                    <p class="font-black text-indigo-400 text-xs font-outfit mt-1">iFinance Pro Enterprise SaaS</p>
-                </div>
-            </div>
-
-            <!-- File Upload -->
-            <div>
-                <label class="block text-slate-450 font-bold mb-1.5 pl-1.5 uppercase tracking-wider text-[10px]">Unggah Bukti Transfer Bank (Gambar / JPG / PNG)</label>
-                <input type="file" name="payment_proof" accept="image/*" required class="w-full p-3 clay-input cursor-pointer font-medium text-slate-400">
-            </div>
-
-            <button type="submit" class="w-full py-3.5 clay-btn clay-blue font-black uppercase tracking-wider mt-4">Kirim Bukti Pembayaran</button>
-        </form>
+        <div class="pt-4 border-t border-slate-100">
+            <a href="/select-plan" class="w-full py-4 clay-btn clay-blue text-xs font-extrabold uppercase tracking-wider text-center block rounded-2xl">
+                Ubah / Upgrade Paket Langganan SaaS
+            </a>
+        </div>
     </div>
 </div>
 
 <!-- Invoice History Table -->
-<div class="clay-card p-6 relative z-10">
-    <h3 class="text-xs font-bold mb-4 text-emerald-400 uppercase tracking-wider font-outfit">Riwayat Pembayaran & Invoice</h3>
+<div class="clay-card p-6 relative z-10 fade-up">
+    <h3 class="text-xs font-bold mb-4 text-slate-800 uppercase tracking-wider font-outfit">Riwayat Pembayaran & Invoice</h3>
     <div class="overflow-x-auto">
         <table class="w-full text-left text-xs border-collapse">
             <thead>
-                <tr class="border-b-2 border-slate-800 text-slate-450 font-outfit">
-                    <th class="pb-3 pl-2">Tanggal Pengajuan</th>
-                    <th class="pb-3">Durasi</th>
+                <tr class="border-b-2 border-slate-200 text-slate-500 font-outfit">
+                    <th class="pb-3 pl-2">Tanggal Transaksi</th>
+                    <th class="pb-3">Durasi Paket</th>
                     <th class="pb-3 text-right">Nominal</th>
-                    <th class="pb-3 text-center">Bukti Transfer</th>
+                    <th class="pb-3 text-center">Metode Pembayaran</th>
                     <th class="pb-3 text-center">Status</th>
                     <th class="pb-3 text-center">Tanggal Konfirmasi</th>
                 </tr>
             </thead>
-            <tbody class="divide-y divide-slate-800/60 text-slate-300">
+            <tbody class="divide-y divide-slate-100 text-slate-700">
                 <% if (invoices.length === 0) { %>
                     <tr>
-                        <td colspan="6" class="py-8 text-center text-slate-500 italic text-xs">Belum ada riwayat tagihan terdaftar.</td>
+                        <td colspan="6" class="py-8 text-center text-slate-400 italic text-xs">Belum ada riwayat tagihan terdaftar.</td>
                     </tr>
                 <% } else { %>
                     <% invoices.forEach(inv => { %>
-                        <tr class="hover:bg-slate-900/40 transition">
-                            <td class="py-3.5 pl-2 text-slate-500 font-medium"><%= new Date(inv.created_at).toLocaleString('id-ID') %></td>
-                            <td class="py-3.5 font-bold text-slate-200"><%= inv.billing_period %> Bulan</td>
-                            <td class="py-3.5 text-right font-bold text-slate-350">Rp <%= inv.amount.toLocaleString('id-ID') %></td>
+                        <tr class="hover:bg-slate-50 transition">
+                            <td class="py-3.5 pl-2 text-slate-400 font-semibold"><%= new Date(inv.created_at).toLocaleString('id-ID') %></td>
+                            <td class="py-3.5 font-bold text-slate-800"><%= inv.billing_period %> Bulan</td>
+                            <td class="py-3.5 text-right font-black text-slate-700">Rp <%= parseFloat(inv.amount || 0).toLocaleString('id-ID') %></td>
+                            <td class="py-3.5 text-center text-slate-500 font-bold">
+                                <%= inv.payment_proof || 'Midtrans Gateway' %>
+                            </td>
                             <td class="py-3.5 text-center">
-                                <% if (inv.payment_proof) { %>
-                                    <a href="/uploads/<%= inv.payment_proof %>" target="_blank" class="text-indigo-400 hover:text-indigo-350 font-bold underline">Lihat Bukti</a>
-                                <% } else { %>
-                                    <span class="text-slate-500 italic">Tidak ada</span>
+                                <% 
+                                    // Hitung apakah transaksi pending sudah melewati 24 jam (kedaluwarsa)
+                                    const isExpired = inv.status === 'pending' && (new Date() - new Date(inv.created_at) > 24 * 60 * 60 * 1000); 
+                                %>
+                                <span class="inline-block px-2.5 py-0.5 rounded-lg text-[9px] font-extrabold uppercase tracking-wider font-outfit <%= inv.status === 'approved' ? 'badge-green' : ((inv.status === 'rejected' || isExpired) ? 'badge-rose' : 'badge-amber') %>">
+                                    <%= inv.status === 'approved' ? 'LUNAS' : ((inv.status === 'rejected' || isExpired) ? 'BATAL/EXPIRED' : 'PROSES') %>
+                                </span>
+                                <% if (inv.status === 'pending' && !isExpired && inv.order_id) { %>
+                                    <div class="mt-1 flex flex-col items-center gap-1">
+                                        <a href="/billing/check-status/<%= inv.id %>" class="inline-flex items-center text-[10px] text-indigo-600 hover:text-indigo-800 font-extrabold gap-0.5 transition-colors cursor-pointer">
+                                            <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3 animate-spin-hover" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 1121.21 7.89H18v3" />
+                                            </svg>
+                                            Cek Status
+                                        </a>
+                                        <% if (inv.redirect_url) { %>
+                                            <a href="<%= inv.redirect_url %>" target="_blank" class="inline-flex items-center text-[10px] text-emerald-600 hover:text-emerald-800 font-extrabold gap-0.5 transition-colors cursor-pointer">
+                                                <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
+                                                </svg>
+                                                Bayar Sekarang
+                                            </a>
+                                        <% } %>
+                                    </div>
                                 <% } %>
                             </td>
-                            <td class="py-3.5 text-center">
-                                <span class="inline-block px-2.5 py-0.5 rounded-lg text-[9px] font-bold uppercase tracking-wider font-outfit <%= inv.status === 'approved' ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' : (inv.status === 'rejected' ? 'bg-rose-500/10 text-rose-400 border border-rose-500/20' : 'bg-amber-500/10 text-amber-400 border border-amber-500/20') %>">
-                                    <%= inv.status === 'approved' ? 'SELESAI' : (inv.status === 'rejected' ? 'DITOLAK' : 'PROSES') %>
-                                </span>
-                            </td>
-                            <td class="py-3.5 text-center text-slate-500">
+                            <td class="py-3.5 text-center text-slate-400 font-semibold">
                                 <%= inv.approved_at ? new Date(inv.approved_at).toLocaleDateString('id-ID') : '-' %>
                             </td>
                         </tr>
@@ -154,75 +191,5 @@
         </table>
     </div>
 </div>
-
-<script>
-    let activeDiscountPercent = 0;
-    let activeDiscountAmount = 0;
-
-    function updateAmount() {
-        const select = document.getElementById('packageSelect');
-        const selectedOpt = select.options[select.selectedIndex];
-        const basePrice = parseFloat(selectedOpt.getAttribute('data-price'));
-        
-        let finalPrice = basePrice;
-        if (activeDiscountPercent > 0) {
-            finalPrice = basePrice - (basePrice * (activeDiscountPercent / 100));
-        } else if (activeDiscountAmount > 0) {
-            finalPrice = Math.max(0, basePrice - activeDiscountAmount);
-        }
-
-        document.getElementById('amountDisplay').value = 'Rp ' + finalPrice.toLocaleString('id-ID');
-        document.getElementById('amountVal').value = finalPrice;
-    }
-
-    async function applyBillingVoucher() {
-        const input = document.getElementById('promoCodeInput');
-        const feedback = document.getElementById('promoFeedback');
-        const code = input.value.trim();
-
-        if (!code) {
-            activeDiscountPercent = 0;
-            activeDiscountAmount = 0;
-            feedback.className = 'text-[10px] text-rose-500 mt-1 pl-1.5';
-            feedback.innerText = 'Harap isi kode voucher.';
-            feedback.classList.remove('hidden');
-            updateAmount();
-            return;
-        }
-
-        try {
-            const response = await fetch(`/auth/check-promo?code=${encodeURIComponent(code)}`);
-            const data = await response.json();
-            if (data.valid) {
-                activeDiscountPercent = data.discount_percent;
-                activeDiscountAmount = data.discount_amount;
-                feedback.className = 'text-[10px] text-emerald-600 font-bold mt-1 pl-1.5';
-                if (data.discount_percent > 0) {
-                    feedback.innerText = `Kupon Berhasil! Diskon ${data.discount_percent}% diterapkan.`;
-                } else if (data.discount_amount > 0) {
-                    feedback.innerText = `Kupon Berhasil! Potongan harga Rp ${data.discount_amount.toLocaleString('id-ID')} diterapkan.`;
-                } else {
-                    feedback.innerText = 'Kupon Aktif! Tidak ada diskon tagihan (Voucher khusus uji coba pendaftaran).';
-                    activeDiscountPercent = 0;
-                    activeDiscountAmount = 0;
-                }
-                feedback.classList.remove('hidden');
-            } else {
-                activeDiscountPercent = 0;
-                activeDiscountAmount = 0;
-                feedback.className = 'text-[10px] text-rose-500 mt-1 pl-1.5';
-                feedback.innerText = data.message;
-                feedback.classList.remove('hidden');
-            }
-        } catch (error) {
-            activeDiscountPercent = 0;
-            activeDiscountAmount = 0;
-            feedback.className = 'text-[10px] text-rose-500 mt-1 pl-1.5';
-            feedback.innerText = 'Gagal memvalidasi kupon.';
-            feedback.classList.remove('hidden');
-        }
-        updateAmount();
-    }
-</script>
 
 <%- include('layouts/footer') %>

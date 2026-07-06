@@ -1,10 +1,18 @@
-@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800;900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Outfit:wght@400;500;600;700;800;900&family=Inter:wght@300;400;500;600;700&display=swap');
+
+/* ============================================================
+   iFinance Pro — Premium Claymorphism Light Theme
+   Design System: Clean White with 3D Embossed/Debossed Clay Effects
+   ============================================================ */
 
 /* --- Reset & Base --- */
+*, *::before, *::after { box-sizing: border-box; }
+
 body {
-    background-color: #020617 !important;
-    color: #f8fafc !important;
-    font-family: 'IBM Plex Sans', sans-serif !important;
+    background-color: #f1f5f9 !important;
+    color: #0f172a !important;
+    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif !important;
+    letter-spacing: -0.01em;
 }
 
 /* --- Typography --- */
@@ -12,122 +20,325 @@ body {
     font-family: 'Outfit', sans-serif !important;
 }
 
-/* --- Custom Scrollbar --- */
+/* --- Custom Scrollbar (Clay Light) --- */
 ::-webkit-scrollbar {
     width: 6px;
     height: 6px;
 }
 ::-webkit-scrollbar-track {
-    background: #020617;
+    background: #f1f5f9;
 }
 ::-webkit-scrollbar-thumb {
-    background: #1e293b;
-    border-radius: 8px;
+    background: #cbd5e1;
+    border-radius: 10px;
+    border: 1px solid #f1f5f9;
 }
 ::-webkit-scrollbar-thumb:hover {
-    background: #334155;
+    background: #94a3b8;
 }
 
-/* --- Clean Glass Slate Cards (Standard Industry Dashboard UI) --- */
+/* ============================================================
+   CARDS — 3D Inflated White Claymorphism
+   ============================================================ */
 .clay-card {
-    background: #0f172a !important;
-    border-radius: 20px !important;
-    border: 1px solid rgba(255, 255, 255, 0.05) !important;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25) !important;
-    transition: all 0.2s ease-in-out !important;
+    background: #ffffff !important;
+    border-radius: 24px !important;
+    border: 1px solid rgba(255, 255, 255, 0.7) !important;
+    box-shadow:
+        inset 2px 2px 4px rgba(255, 255, 255, 0.9),
+        inset -2px -2px 4px rgba(0, 0, 0, 0.02),
+        4px 4px 12px rgba(100, 116, 139, 0.04),
+        8px 16px 32px rgba(100, 116, 139, 0.06) !important;
+    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    cursor: default;
 }
 .clay-card:hover {
-    border-color: rgba(255, 255, 255, 0.09) !important;
-    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.3) !important;
+    box-shadow:
+        inset 3px 3px 6px rgba(255, 255, 255, 1),
+        inset -3px -3px 6px rgba(0, 0, 0, 0.03),
+        6px 8px 20px rgba(100, 116, 139, 0.07),
+        12px 24px 48px rgba(100, 116, 139, 0.1) !important;
+    transform: translateY(-2px) !important;
 }
 
-/* --- Input Fields --- */
+/* ============================================================
+   INPUT FIELDS — 3D Debossed (Sunken) Claymorphism
+   ============================================================ */
 .clay-input {
-    background: #1e293b !important;
-    border: 1px solid #334155 !important;
-    border-radius: 12px !important;
-    color: #f8fafc !important;
-    box-shadow: none !important;
-    transition: all 0.2s !important;
+    background: #f8fafc !important;
+    border: 1.5px solid #e2e8f0 !important;
+    border-radius: 16px !important;
+    color: #0f172a !important;
+    font-weight: 600 !important;
+    box-shadow:
+        inset 2px 2px 5px rgba(0, 0, 0, 0.04),
+        inset -2px -2px 5px rgba(255, 255, 255, 0.9) !important;
+    transition: all 0.22s cubic-bezier(0.4, 0, 0.2, 1) !important;
 }
 .clay-input:focus {
     outline: none !important;
-    border-color: #3b82f6 !important;
-    background: #0f172a !important;
+    border-color: #38bdf8 !important;
+    background: #ffffff !important;
+    box-shadow:
+        inset 1px 1px 3px rgba(0, 0, 0, 0.02),
+        inset -1px -1px 3px rgba(255, 255, 255, 0.9),
+        0 0 0 4px rgba(56, 189, 248, 0.15) !important;
+}
+.clay-input::placeholder {
+    color: #94a3b8 !important;
+    font-weight: 500;
 }
 
-/* --- Custom Buttons --- */
+/* ============================================================
+   BUTTONS — 3D Inflated Soft Claymorphism
+   ============================================================ */
 .clay-btn {
-    border-radius: 12px !important;
-    border: 1px solid rgba(255, 255, 255, 0.1) !important;
-    font-weight: 700 !important;
-    transition: all 0.2s ease-out !important;
+    border-radius: 16px !important;
+    font-weight: 800 !important;
+    font-family: 'Plus Jakarta Sans', sans-serif !important;
+    transition: all 0.22s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
     cursor: pointer !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 12px 20px;
 }
 .clay-btn:active {
-    transform: scale(0.97) !important;
+    transform: scale(0.96) !important;
 }
 
-/* --- Alert Indicators & Badges --- */
 .clay-blue {
-    background: rgba(14, 165, 233, 0.1) !important;
-    border-color: rgba(14, 165, 233, 0.2) !important;
-    color: #38bdf8 !important;
+    background: #f0f9ff !important;
+    border: 1.5px solid rgba(255, 255, 255, 0.8) !important;
+    color: #0369a1 !important;
+    box-shadow:
+        inset 2px 2px 4px rgba(255, 255, 255, 0.9),
+        inset -2px -2px 4px rgba(3, 105, 161, 0.08),
+        3px 3px 8px rgba(14, 165, 233, 0.08),
+        6px 12px 24px rgba(14, 165, 233, 0.12) !important;
 }
 .clay-blue:hover {
-    background: rgba(14, 165, 233, 0.18) !important;
+    background: #e0f2fe !important;
+    border-color: #bae6fd !important;
+    color: #0284c7 !important;
+    box-shadow:
+        inset 3px 3px 6px rgba(255, 255, 255, 1),
+        inset -3px -3px 6px rgba(3, 105, 161, 0.12),
+        4px 6px 12px rgba(14, 165, 233, 0.12),
+        8px 16px 32px rgba(14, 165, 233, 0.18) !important;
+    transform: translateY(-1px) !important;
 }
 
 .clay-emerald {
-    background: rgba(34, 197, 94, 0.12) !important;
-    border-color: rgba(34, 197, 94, 0.25) !important;
-    color: #4ade80 !important;
+    background: #f0fdf4 !important;
+    border: 1.5px solid rgba(255, 255, 255, 0.8) !important;
+    color: #15803d !important;
+    box-shadow:
+        inset 2px 2px 4px rgba(255, 255, 255, 0.9),
+        inset -2px -2px 4px rgba(21, 128, 61, 0.08),
+        3px 3px 8px rgba(34, 197, 94, 0.08),
+        6px 12px 24px rgba(34, 197, 94, 0.12) !important;
 }
 .clay-emerald:hover {
-    background: rgba(34, 197, 94, 0.2) !important;
+    background: #dcfce7 !important;
+    border-color: #bbf7d0 !important;
+    color: #16a34a !important;
+    box-shadow:
+        inset 3px 3px 6px rgba(255, 255, 255, 1),
+        inset -3px -3px 6px rgba(21, 128, 61, 0.12),
+        4px 6px 12px rgba(34, 197, 94, 0.12),
+        8px 16px 32px rgba(34, 197, 94, 0.18) !important;
+    transform: translateY(-1px) !important;
 }
 
 .clay-rose {
-    background: rgba(244, 63, 94, 0.1) !important;
-    border-color: rgba(244, 63, 94, 0.2) !important;
-    color: #fb7185 !important;
+    background: #fff5f5 !important;
+    border: 1.5px solid rgba(255, 255, 255, 0.8) !important;
+    color: #c53030 !important;
+    box-shadow:
+        inset 2px 2px 4px rgba(255, 255, 255, 0.9),
+        inset -2px -2px 4px rgba(197, 48, 48, 0.08),
+        3px 3px 8px rgba(239, 68, 68, 0.08),
+        6px 12px 24px rgba(239, 68, 68, 0.12) !important;
 }
 .clay-rose:hover {
-    background: rgba(244, 63, 94, 0.18) !important;
+    background: #ffe3e3 !important;
+    border-color: #ffc9c9 !important;
+    color: #e53e3e !important;
+    box-shadow:
+        inset 3px 3px 6px rgba(255, 255, 255, 1),
+        inset -3px -3px 6px rgba(197, 48, 48, 0.12),
+        4px 6px 12px rgba(239, 68, 68, 0.12),
+        8px 16px 32px rgba(239, 68, 68, 0.18) !important;
+    transform: translateY(-1px) !important;
 }
 
 .clay-amber {
-    background: rgba(245, 158, 11, 0.1) !important;
-    border-color: rgba(245, 158, 11, 0.2) !important;
-    color: #fbbf24 !important;
+    background: #fffbeb !important;
+    border: 1.5px solid rgba(255, 255, 255, 0.8) !important;
+    color: #b45309 !important;
+    box-shadow:
+        inset 2px 2px 4px rgba(255, 255, 255, 0.9),
+        inset -2px -2px 4px rgba(180, 83, 9, 0.08),
+        3px 3px 8px rgba(245, 158, 11, 0.08),
+        6px 12px 24px rgba(245, 158, 11, 0.12) !important;
 }
 .clay-amber:hover {
-    background: rgba(245, 158, 11, 0.18) !important;
+    background: #fef3c7 !important;
+    border-color: #fde68a !important;
+    color: #d97706 !important;
+    box-shadow:
+        inset 3px 3px 6px rgba(255, 255, 255, 1),
+        inset -3px -3px 6px rgba(180, 83, 9, 0.12),
+        4px 6px 12px rgba(245, 158, 11, 0.12),
+        8px 16px 32px rgba(245, 158, 11, 0.18) !important;
+    transform: translateY(-1px) !important;
 }
 
 .clay-purple {
-    background: rgba(168, 85, 247, 0.1) !important;
-    border-color: rgba(168, 85, 247, 0.2) !important;
-    color: #c084fc !important;
+    background: #faf5ff !important;
+    border: 1.5px solid rgba(255, 255, 255, 0.8) !important;
+    color: #6b21a8 !important;
+    box-shadow:
+        inset 2px 2px 4px rgba(255, 255, 255, 0.9),
+        inset -2px -2px 4px rgba(107, 33, 168, 0.08),
+        3px 3px 8px rgba(168, 85, 247, 0.08),
+        6px 12px 24px rgba(168, 85, 247, 0.12) !important;
+}
+.clay-purple:hover {
+    background: #f3e8ff !important;
+    border-color: #e9d5ff !important;
+    color: #7e22ce !important;
+    box-shadow:
+        inset 3px 3px 6px rgba(255, 255, 255, 1),
+        inset -3px -3px 6px rgba(107, 33, 168, 0.12),
+        4px 6px 12px rgba(168, 85, 247, 0.12),
+        8px 16px 32px rgba(168, 85, 247, 0.18) !important;
+    transform: translateY(-1px) !important;
 }
 
-/* --- Clean Glassmorphic Sidebar Styling --- */
+/* ============================================================
+   SIDEBAR & NAVIGATION — Clean 3D White Clay Sidebar
+   ============================================================ */
 .clay-sidebar {
-    background: rgba(15, 23, 42, 0.95) !important;
-    backdrop-filter: blur(20px) !important;
-    border-right: 1px solid rgba(255, 255, 255, 0.05) !important;
-    box-shadow: 10px 0 30px rgba(0, 0, 0, 0.3) !important;
+    background: #ffffff !important;
+    border-right: 1.5px solid #e2e8f0 !important;
+    box-shadow:
+        inset -3px 0 6px rgba(0, 0, 0, 0.005),
+        4px 0 24px rgba(100, 116, 139, 0.04) !important;
 }
 
 .nav-link {
-    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1) !important;
-    color: #94a3b8 !important;
+    transition: all 0.22s cubic-bezier(0.25, 0.8, 0.25, 1) !important;
+    color: #475569 !important;
+    border-radius: 16px !important;
+    margin: 4px 0;
+    cursor: pointer;
 }
 .nav-link:hover {
     transform: translateX(4px) !important;
-    color: #3b82f6 !important;
+    color: #0284c7 !important;
+    background: #f0f9ff !important;
 }
-.nav-link-active {
-    color: #3b82f6 !important;
-    background: rgba(59, 130, 246, 0.08) !important;
+.nav-link-active,
+.nav-link.clay-blue {
+    color: #0369a1 !important;
+    background: #e0f2fe !important;
+    border: 1.5px solid #bae6fd !important;
+    box-shadow:
+        inset 2px 2px 4px rgba(255, 255, 255, 0.8),
+        inset -1px -1px 3px rgba(14, 165, 233, 0.08),
+        2px 4px 8px rgba(14, 165, 233, 0.08) !important;
+    font-weight: 800 !important;
 }
+
+/* ============================================================
+   SELECT / DROPDOWN
+   ============================================================ */
+select {
+    color: #0f172a !important;
+    font-weight: 600;
+}
+select option {
+    background: #ffffff !important;
+    color: #0f172a !important;
+}
+
+/* ============================================================
+   TABLE — Modern Clean 3D
+   ============================================================ */
+table {
+    border-collapse: separate !important;
+    border-spacing: 0 !important;
+}
+thead th {
+    background: #f8fafc !important;
+    color: #475569 !important;
+    font-size: 10px !important;
+    font-weight: 800 !important;
+    letter-spacing: 0.06em !important;
+    text-transform: uppercase !important;
+    border-bottom: 2px solid #e2e8f0 !important;
+    padding: 12px 18px !important;
+}
+tbody tr {
+    border-bottom: 1px solid #f1f5f9 !important;
+    transition: background 0.2s !important;
+}
+tbody tr:hover {
+    background: #f8fafc !important;
+}
+tbody td {
+    color: #334155 !important;
+    font-size: 12px !important;
+    padding: 12px 18px !important;
+    font-weight: 500;
+}
+
+/* ============================================================
+   BADGES & PILLS
+   ============================================================ */
+.badge-sky    { background: #e0f2fe; color: #0369a1; border: 1.2px solid #bae6fd; font-weight: 700; border-radius: 8px; padding: 4px 8px; }
+.badge-green  { background: #d1fae5; color: #065f46; border: 1.2px solid #a7f3d0; font-weight: 700; border-radius: 8px; padding: 4px 8px; }
+.badge-rose   { background: #ffe4e6; color: #be123c; border: 1.2px solid #fecdd3; font-weight: 700; border-radius: 8px; padding: 4px 8px; }
+.badge-amber  { background: #fef3c7; color: #92400e; border: 1.2px solid #fde68a; font-weight: 700; border-radius: 8px; padding: 4px 8px; }
+.badge-violet { background: #ede9fe; color: #5b21b6; border: 1.2px solid #ddd6fe; font-weight: 700; border-radius: 8px; padding: 4px 8px; }
+
+/* ============================================================
+   MODAL OVERLAY & POPUPS
+   ============================================================ */
+.modal-backdrop {
+    background: rgba(15, 23, 42, 0.4) !important;
+    backdrop-filter: blur(12px) !important;
+}
+
+/* ============================================================
+   MICRO-ANIMATIONS
+   ============================================================ */
+@keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+.fade-up {
+    animation: fadeUp 0.45s cubic-bezier(0.25, 1, 0.5, 1) both;
+}
+
+@keyframes clickWave {
+    0% { box-shadow: 0 0 0 0px rgba(56, 189, 248, 0.4); }
+    100% { box-shadow: 0 0 0 10px rgba(56, 189, 248, 0); }
+}
+.btn-wave:active {
+    animation: clickWave 0.3s ease-out;
+}
+
+/* ============================================================
+   ICON CONTAINERS — Embossed Clay style
+   ============================================================ */
+.icon-sky    { background: #e0f2fe; color: #0284c7; border: 1px solid #bae6fd; border-radius: 14px; padding: 10px; box-shadow: inset 1px 1px 2px #fff; }
+.icon-green  { background: #dcfce7; color: #16a34a; border: 1px solid #bbf7d0; border-radius: 14px; padding: 10px; box-shadow: inset 1px 1px 2px #fff; }
+.icon-rose   { background: #ffe4e6; color: #e11d48; border: 1px solid #fecdd3; border-radius: 14px; padding: 10px; box-shadow: inset 1px 1px 2px #fff; }
+.icon-amber  { background: #fef3c7; color: #d97706; border: 1px solid #fde68a; border-radius: 14px; padding: 10px; box-shadow: inset 1px 1px 2px #fff; }
+.icon-violet { background: #ede9fe; color: #7c3aed; border: 1px solid #ddd6fe; border-radius: 14px; padding: 10px; box-shadow: inset 1px 1px 2px #fff; }
+.icon-indigo { background: #e0e7ff; color: #4338ca; border: 1px solid #c7d2fe; border-radius: 14px; padding: 10px; box-shadow: inset 1px 1px 2px #fff; }
+.icon-orange { background: #ffedd5; color: #ea580c; border: 1px solid #fed7aa; border-radius: 14px; padding: 10px; box-shadow: inset 1px 1px 2px #fff; }

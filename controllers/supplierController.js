@@ -10,7 +10,7 @@ exports.getSuppliersPage = async (req, res) => {
         
         const suppliers = await Supplier.getAllSuppliers(companyId) || [];
         const purchaseOrders = await Supplier.getAllPurchaseOrders(companyId, branchId) || [];
-        const products = await Finance.getProductsByBranch(companyId, branchId) || [];
+        const products = await Finance.getProductsByBranch(companyId, branchId, true) || [];
         
         let branches = [];
         if (req.session.userRole === 'owner') {
@@ -20,11 +20,15 @@ exports.getSuppliersPage = async (req, res) => {
             branches = allBranches.filter(b => b.id === req.session.branchId);
         }
 
+        const [[company]] = await db.query('SELECT plan_tier FROM companies WHERE id = ?', [companyId]);
+        const planTier = company ? company.plan_tier : 'trial';
+
         res.render('suppliers', {
             suppliers,
             purchaseOrders,
             products,
             branches,
+            planTier,
             user: {
                 name: req.session.userName,
                 role: req.session.userRole,
@@ -114,10 +118,26 @@ exports.processRestock = async (req, res) => {
             throw new Error(`Harga modal restok (Rp ${parseFloat(cost_price).toLocaleString('id-ID')}) tidak boleh melebihi harga jual saat ini (Rp ${parseFloat(prodRows[0].selling_price).toLocaleString('id-ID')}).`);
         }
 
-        // 2. Validasi Jumlah IMEI sesuai Qty
-        const imeiList = (imeis || '').split(',').map(i => i.trim()).filter(i => i.length > 0);
-        if (imeiList.length !== parseInt(quantity)) {
-            throw new Error(`Jumlah IMEI yang diinput (${imeiList.length}) harus sama dengan Qty restok (${quantity}).`);
+        // Check if plan supports IMEI tracking (Enterprise only - Super Admin Excluded)
+        let isEnterprise = false;
+        if (userRole === 'super_admin') {
+            isEnterprise = true;
+        } else {
+            const [[compCheck]] = await connection.query('SELECT plan_tier FROM companies WHERE id = ?', [companyId]);
+            if (compCheck && compCheck.plan_tier === 'enterprise') {
+                isEnterprise = true;
+            }
+        }
+
+        if (isEnterprise) {
+            // 2. Validasi Jumlah IMEI sesuai Qty (Hanya untuk Enterprise / Super Admin)
+            const imeiList = (imeis || '').split(',').map(i => i.trim()).filter(i => i.length > 0);
+            if (imeiList.length !== parseInt(quantity)) {
+                throw new Error(`Jumlah IMEI yang diinput (${imeiList.length}) harus sama dengan Qty restok (${quantity}).`);
+            }
+        } else {
+            // Non-Enterprise: Kosongkan IMEI karena tidak didukung
+            imeis = '';
         }
 
         await Supplier.createPurchaseOrder(companyId, branch_id, product_id, supplier_id, quantity, cost_price, imeis, connection);

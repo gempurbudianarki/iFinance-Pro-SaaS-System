@@ -21,6 +21,9 @@ CREATE TABLE IF NOT EXISTS invoices (
     status ENUM('pending', 'approved', 'rejected') NOT NULL DEFAULT 'pending',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     approved_at TIMESTAMP NULL,
+    order_id VARCHAR(255) DEFAULT NULL,
+    snap_token VARCHAR(255) DEFAULT NULL,
+    redirect_url TEXT DEFAULT NULL,
     FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

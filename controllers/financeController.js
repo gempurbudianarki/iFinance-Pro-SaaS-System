@@ -3,6 +3,7 @@ const Branch = require('../models/branchModel');
 const ExcelJS = require('exceljs');
 const db = require('../config/db');
 const AuditLog = require('../models/auditModel');
+const bcrypt = require('bcryptjs');
 
 // =========================================================================
 // 1. RENDER DASHBOARD UTAMA DENGAN FILTER GRAFIK (HARIAN, BULANAN, TAHUNAN)
@@ -31,7 +32,7 @@ exports.getDashboardPage = async (req, res) => {
         };
 
         // Mengambil data produk untuk kebutuhan dropdown input kasir
-        const products = await Finance.getProductsByBranch(companyId, branchId) || [];
+        const products = await Finance.getProductsByBranch(companyId, branchId, true) || [];
         const employees = await Finance.getEmployeesByBranch(companyId, branchId) || [];
         const branches = await Branch.getAll(companyId) || [];
 
@@ -88,9 +89,29 @@ exports.getDashboardPage = async (req, res) => {
             ...expRows.map(d => d && d.periode ? d.periode : null)
         ])).filter(Boolean);
 
-        if (timeFilter === 'yearly' || timeFilter === 'daily') {
-            mergedLabels.sort();
-        }
+        // Parse period labels chronologically instead of simple alphabetical sort
+        const parsePeriodToDate = (label, filter) => {
+            const months = {
+                Jan: 0, Feb: 1, Mar: 2, Apr: 3, May: 4, Jun: 5,
+                Jul: 6, Aug: 7, Sep: 8, Oct: 9, Nov: 10, Dec: 11
+            };
+            if (filter === 'yearly') {
+                return new Date(parseInt(label), 0, 1);
+            } else if (filter === 'monthly') {
+                const parts = label.split(' ');
+                const m = months[parts[0]] || 0;
+                const y = parseInt(parts[1]) || new Date().getFullYear();
+                return new Date(y, m, 1);
+            } else {
+                // daily: '%d %b' (e.g., '30 Jun')
+                const parts = label.split(' ');
+                const d = parseInt(parts[0]) || 1;
+                const m = months[parts[1]] || 0;
+                return new Date(new Date().getFullYear(), m, d);
+            }
+        };
+
+        mergedLabels.sort((a, b) => parsePeriodToDate(a, timeFilter) - parsePeriodToDate(b, timeFilter));
 
         const finalIncomeData = mergedLabels.map(label => {
             const found = incRows.find(d => d.periode === label);
@@ -108,13 +129,27 @@ exports.getDashboardPage = async (req, res) => {
             expense: finalExpenseData.length > 0 ? finalExpenseData : [0, 0, 0, 0, 0, 0, 0]
         };
 
+        // Kueri alokasi pengeluaran per kategori (breakdown untuk Doughnut Chart)
+        const [breakdownRows] = await db.query(`
+            SELECT category, SUM(amount) AS total 
+            FROM expenses 
+            WHERE company_id = ? ${branchId ? 'AND branch_id = ?' : ''} 
+            GROUP BY category
+        `, branchId ? [companyId, branchId] : [companyId]);
+        
+        const expenseBreakdown = breakdownRows.map(r => ({
+            category: r.category.charAt(0).toUpperCase() + r.category.slice(1),
+            total: parseFloat(r.total)
+        }));
+
         if (req.xhr) {
-            return res.json({ chartData });
+            return res.json({ chartData, expenseBreakdown });
         }
 
         res.render('dashboard', { 
             summary, 
             chartData, 
+            expenseBreakdown,
             products,
             employees,
             branches,
@@ -147,7 +182,7 @@ exports.getFinancePage = async (req, res) => {
             const allBranches = await Branch.getAll(companyId) || [];
             branches = allBranches.filter(b => b.id === req.session.branchId);
         }
-        const products = await Finance.getProductsByBranch(companyId, branchId) || [];
+        const products = await Finance.getProductsByBranch(companyId, branchId, true) || [];
         const expenseLogs = await Finance.getExpenseLogs(companyId, branchId) || [];
         
         res.render('finance', { 
@@ -255,17 +290,48 @@ exports.addIncome = async (req, res) => {
         for (const item of items) {
             const { product_id, quantity, imei } = item;
             
-            const [prodRows] = await connection.query('SELECT cost_price, selling_price, model_name, variant FROM products WHERE id = ? AND company_id = ?', [product_id, companyId]);
+            const [prodRows] = await connection.query('SELECT stock, cost_price, selling_price, model_name, variant FROM products WHERE id = ? AND company_id = ?', [product_id, companyId]);
+            if (prodRows.length === 0) {
+                throw new Error(`Produk tidak ditemukan di database.`);
+            }
             const product = prodRows[0];
+
+            // 1. Validasi kecukupan stok fisik
+            if (product.stock < parseInt(quantity)) {
+                throw new Error(`Stok produk ${product.model_name} (${product.variant}) tidak mencukupi. Stok saat ini: ${product.stock} unit.`);
+            }
+
+            // 2. Validasi keunikan dan ketersediaan IMEI jika diinput
+            if (imei && imei.trim().length > 0) {
+                const imeiList = imei.split(',').map(i => i.trim()).filter(i => i.length > 0);
+                
+                if (imeiList.length !== parseInt(quantity)) {
+                    throw new Error(`Jumlah IMEI yang dimasukkan (${imeiList.length}) tidak sesuai dengan jumlah unit pembelian (${quantity}) untuk tipe ${product.model_name} (${product.variant}).`);
+                }
+
+                for (const singleImei of imeiList) {
+                    const [imeiCheck] = await connection.query(
+                        'SELECT id FROM product_items WHERE imei = ? AND product_id = ? AND status = \'Available\'',
+                        [singleImei, product_id]
+                    );
+                    if (imeiCheck.length === 0) {
+                        throw new Error(`Nomor IMEI ${singleImei} tidak terdaftar di sistem cabang ini atau statusnya tidak tersedia (sudah terjual/transit).`);
+                    }
+                }
+            }
+
             const totalSellingPrice = product.selling_price * quantity;
             const totalCostPrice = product.cost_price * quantity;
             const profit = totalSellingPrice - totalCostPrice;
 
+            // Hitung PPN 11% secara inklusif (DPP = total / 1.11, PPN = total - DPP)
+            const taxAmount = parseFloat((totalSellingPrice - (totalSellingPrice / 1.11)).toFixed(2));
+
             // Insert single income record linked by invoiceNumber
             const [incomeResult] = await connection.query(
-                `INSERT INTO incomes (company_id, branch_id, product_id, invoice_number, quantity, total_selling_price, total_cost_price, profit, employee_id) 
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-                [companyId, branch_id, product_id, invoiceNumber, quantity, totalSellingPrice, totalCostPrice, profit, employee_id || null]
+                `INSERT INTO incomes (company_id, branch_id, product_id, invoice_number, quantity, total_selling_price, total_cost_price, profit, employee_id, tax_amount) 
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                [companyId, branch_id, product_id, invoiceNumber, quantity, totalSellingPrice, totalCostPrice, profit, employee_id || null, taxAmount]
             );
 
             const incomeId = incomeResult.insertId;
@@ -353,7 +419,7 @@ exports.editProduct = async (req, res) => {
         const companyId = req.session.companyId;
         
         // Security check: Verify that product belongs to the manager's branch and company
-        const [prodRows] = await db.query('SELECT branch_id FROM products WHERE id = ? AND company_id = ?', [id, companyId]);
+        const [prodRows] = await db.query('SELECT branch_id, model_name, variant, cost_price, selling_price, stock FROM products WHERE id = ? AND company_id = ?', [id, companyId]);
         if (prodRows.length === 0) {
             return res.status(404).send('Produk tidak ditemukan.');
         }
@@ -366,7 +432,24 @@ exports.editProduct = async (req, res) => {
             return res.status(400).send('Gagal: Harga jual toko tidak boleh lebih rendah dari harga modal beli.');
         }
 
+        const oldProd = prodRows[0];
+
         await Finance.updateProduct(companyId, id, model_name, variant, cost_price, selling_price, stock);
+
+        // Generate JSON diff log
+        const changes = {};
+        if (oldProd.model_name !== model_name) changes.model_name = { old: oldProd.model_name, new: model_name };
+        if (oldProd.variant !== variant) changes.variant = { old: oldProd.variant, new: variant };
+        if (parseFloat(oldProd.cost_price) !== parseFloat(cost_price)) changes.cost_price = { old: parseFloat(oldProd.cost_price), new: parseFloat(cost_price) };
+        if (parseFloat(oldProd.selling_price) !== parseFloat(selling_price)) changes.selling_price = { old: parseFloat(oldProd.selling_price), new: parseFloat(selling_price) };
+        if (parseInt(oldProd.stock) !== parseInt(stock)) changes.stock = { old: parseInt(oldProd.stock), new: parseInt(stock) };
+
+        const detailsObj = {
+            action: 'UPDATE_PRODUCT',
+            target_table: 'products',
+            record_id: parseInt(id),
+            changes: changes
+        };
 
         // Audit Log
         AuditLog.log(
@@ -374,7 +457,7 @@ exports.editProduct = async (req, res) => {
             req.session.userName,
             req.session.userRole,
             'Product Updated',
-            `Memperbarui produk ID ${id}: ${model_name} ${variant} (Stok: ${stock}, Modal: Rp ${parseFloat(cost_price).toLocaleString('id-ID')}, Jual: Rp ${parseFloat(selling_price).toLocaleString('id-ID')})`,
+            JSON.stringify(detailsObj),
             req.ip,
             companyId
         );
@@ -422,7 +505,7 @@ exports.editExpense = async (req, res) => {
         const { id, category, amount, description } = req.body;
         const companyId = req.session.companyId;
         
-        const [expRows] = await db.query('SELECT branch_id FROM expenses WHERE id = ? AND company_id = ?', [id, companyId]);
+        const [expRows] = await db.query('SELECT branch_id, category, amount, description FROM expenses WHERE id = ? AND company_id = ?', [id, companyId]);
         if (expRows.length === 0) {
             return res.status(404).send('Pengeluaran tidak ditemukan.');
         }
@@ -430,7 +513,22 @@ exports.editExpense = async (req, res) => {
             return res.status(403).send('Akses ditolak: Anda tidak memiliki wewenang untuk mengubah pengeluaran cabang lain.');
         }
 
+        const oldExp = expRows[0];
+
         await Finance.updateExpense(companyId, id, category, amount, description);
+
+        // Generate JSON diff log
+        const changes = {};
+        if (oldExp.category !== category) changes.category = { old: oldExp.category, new: category };
+        if (parseFloat(oldExp.amount) !== parseFloat(amount)) changes.amount = { old: parseFloat(oldExp.amount), new: parseFloat(amount) };
+        if (oldExp.description !== description) changes.description = { old: oldExp.description, new: description };
+
+        const detailsObj = {
+            action: 'UPDATE_EXPENSE',
+            target_table: 'expenses',
+            record_id: parseInt(id),
+            changes: changes
+        };
 
         // Audit Log
         AuditLog.log(
@@ -438,7 +536,7 @@ exports.editExpense = async (req, res) => {
             req.session.userName,
             req.session.userRole,
             'Expense Updated',
-            `Memperbarui pengeluaran ID ${id}: Kategori ${category}, Nominal Rp ${parseFloat(amount).toLocaleString('id-ID')}`,
+            JSON.stringify(detailsObj),
             req.ip,
             companyId
         );
@@ -510,7 +608,7 @@ exports.getEmployeePage = async (req, res) => {
 
 exports.addEmployee = async (req, res) => {
     try {
-        let { branch_id, name, position, salary } = req.body;
+        let { branch_id, name, position, salary, email, password } = req.body;
         const companyId = req.session.companyId;
 
         if (req.session.userRole !== 'owner') {
@@ -524,6 +622,30 @@ exports.addEmployee = async (req, res) => {
         );
         if (branchCheck.length === 0) {
             return res.status(403).send('Akses ditolak: Cabang tidak terdaftar di perusahaan Anda.');
+        }
+
+        // Check employee quota based on subscription package
+        const [[company]] = await db.query('SELECT max_employees FROM companies WHERE id = ?', [companyId]);
+        const [existingEmployees] = await db.query('SELECT COUNT(*) AS total FROM employees WHERE company_id = ?', [companyId]);
+        if (company && existingEmployees[0].total >= company.max_employees) {
+            return res.status(403).send(`Akses ditolak: Batas karyawan/staf untuk paket Anda (${company.max_employees}) telah tercapai. Harap upgrade paket langganan Anda.`);
+        }
+
+        // Jika ada email dan password, daftarkan sebagai user sistem
+        if (email && password) {
+            // Cek apakah email sudah terdaftar
+            const [existingUser] = await db.query('SELECT id FROM users WHERE email = ?', [email]);
+            if (existingUser.length > 0) {
+                return res.status(400).send('Email sudah terdaftar. Silakan gunakan email lain untuk akses login staf.');
+            }
+
+            const salt = await bcrypt.genSalt(10);
+            const hashedPassword = await bcrypt.hash(password, salt);
+            
+            await db.query(
+                'INSERT INTO users (company_id, name, email, password, role, branch_id) VALUES (?, ?, ?, ?, ?, ?)',
+                [companyId, name, email, hashedPassword, 'employee', branch_id]
+            );
         }
 
         await db.query(
@@ -562,6 +684,15 @@ exports.editEmployee = async (req, res) => {
                 return res.status(403).send('Akses ditolak: Anda tidak memiliki wewenang untuk mengedit karyawan cabang lain.');
             }
             branch_id = req.session.branchId;
+        }
+
+        // Pengecekan Keamanan: Pastikan cabang tujuan terdaftar di perusahaan Anda
+        const [branchCheck] = await db.query(
+            'SELECT id FROM branches WHERE id = ? AND company_id = ?',
+            [branch_id, companyId]
+        );
+        if (branchCheck.length === 0) {
+            return res.status(403).send('Akses ditolak: Cabang tujuan tidak terdaftar di perusahaan Anda.');
         }
 
         await Finance.updateEmployee(companyId, id, branch_id, name, position, salary);
@@ -680,7 +811,7 @@ exports.getCashierPage = async (req, res) => {
         const branchId = req.session.branchId || null;
         const companyId = req.session.companyId;
 
-        const products = await Finance.getProductsByBranch(companyId, branchId) || [];
+        const products = await Finance.getProductsByBranch(companyId, branchId, false) || [];
         const employees = await Finance.getEmployeesByBranch(companyId, branchId) || [];
         
         // Fetch available IMEI items
@@ -715,7 +846,7 @@ exports.exportExcel = async (req, res) => {
         const summary = await Finance.getSummary(companyId, branchId);
         const incomeLogs = await Finance.getIncomeLogs(companyId, branchId) || [];
         const expenseLogs = await Finance.getExpenseLogs(companyId, branchId) || [];
-        const products = await Finance.getProductsByBranch(companyId, branchId) || [];
+        const products = await Finance.getProductsByBranch(companyId, branchId, true) || [];
 
         const workbook = new ExcelJS.Workbook();
         
@@ -757,29 +888,42 @@ exports.exportExcel = async (req, res) => {
             { header: 'Qty', key: 'qty', width: 10 },
             { header: 'Harga Modal Satuan', key: 'cost_price', width: 22 },
             { header: 'Harga Jual Satuan', key: 'selling_price', width: 22 },
+            { header: 'DPP (Harga Net)', key: 'dpp', width: 22 },
+            { header: 'PPN 11%', key: 'tax', width: 18 },
             { header: 'Laba Bersih', key: 'profit', width: 22 }
         ];
         applyHeaderStyle(sheet2);
         
         incomeLogs.forEach(log => {
-            const qty = log.quantity || 1;
-            const singleCost = log.total_cost_price / qty;
-            const singleSell = log.total_selling_price / qty;
+            const qty = parseInt(log.quantity || 1) || 1;
+            const totalCost = parseFloat(log.total_cost_price || 0);
+            const totalSell = parseFloat(log.total_selling_price || 0);
+            const singleCost = totalCost / qty;
+            const singleSell = totalSell / qty;
+            
+            let tax = parseFloat(log.tax_amount || 0);
+            if (tax === 0 && totalSell !== 0) {
+                tax = totalSell - (totalSell / 1.11);
+            }
+            const dpp = totalSell - tax;
+            const profit = parseFloat(log.profit || 0);
             
             sheet2.addRow({
-                date: new Date(log.transaction_date).toLocaleString('id-ID'),
-                branch: log.branch_name,
-                model: log.model_name,
-                variant: log.variant,
+                date: log.transaction_date ? new Date(log.transaction_date).toLocaleString('id-ID') : '-',
+                branch: log.branch_name || 'Kantor Pusat',
+                model: log.model_name || '-',
+                variant: log.variant || '-',
                 qty: qty,
                 cost_price: singleCost,
                 selling_price: singleSell,
-                profit: log.profit
+                dpp: dpp / qty,
+                tax: tax / qty,
+                profit: profit
             });
         });
         
         sheet2.getColumn(5).alignment = { horizontal: 'center' };
-        ['cost_price', 'selling_price', 'profit'].forEach(colKey => {
+        ['cost_price', 'selling_price', 'dpp', 'tax', 'profit'].forEach(colKey => {
             const col = sheet2.getColumn(colKey);
             col.numFmt = '"Rp"#,##0';
             col.alignment = { horizontal: 'right' };
@@ -798,11 +942,11 @@ exports.exportExcel = async (req, res) => {
         
         expenseLogs.forEach(log => {
             sheet3.addRow({
-                date: new Date(log.expense_date).toLocaleString('id-ID'),
-                branch: log.branch_name,
-                category: log.category.toUpperCase(),
-                amount: log.amount,
-                description: log.description
+                date: log.expense_date ? new Date(log.expense_date).toLocaleString('id-ID') : '-',
+                branch: log.branch_name || 'Kantor Pusat',
+                category: (log.category || '').toUpperCase(),
+                amount: parseFloat(log.amount || 0),
+                description: log.description || '-'
             });
         });
         
@@ -823,14 +967,17 @@ exports.exportExcel = async (req, res) => {
         applyHeaderStyle(sheet4);
         
         products.forEach(p => {
+            const stock = parseInt(p.stock || 0);
+            const cost = parseFloat(p.cost_price || 0);
+            const sell = parseFloat(p.selling_price || 0);
             sheet4.addRow({
-                branch: p.branch_name,
-                model: p.model_name,
-                variant: p.variant,
-                stock: p.stock,
-                cost_price: p.cost_price,
-                selling_price: p.selling_price,
-                total_value: p.cost_price * p.stock
+                branch: p.branch_name || 'Kantor Pusat',
+                model: p.model_name || '-',
+                variant: p.variant || '-',
+                stock: stock,
+                cost_price: cost,
+                selling_price: sell,
+                total_value: cost * stock
             });
         });
         
@@ -877,5 +1024,147 @@ exports.postAddSupportTicket = async (req, res) => {
         res.redirect('/finance/support');
     } catch (error) {
         res.status(500).send("Gagal mengirimkan tiket bantuan: " + error.message);
+    }
+};
+
+// =========================================================================
+// 6. MANAJEMEN RETUR BARANG & PENGEMBALIAN DANA (RETURNS & REFUNDS)
+// =========================================================================
+exports.getReturnsPage = async (req, res) => {
+    try {
+        const companyId = req.session.companyId;
+        const branchId = req.session.branchId || null;
+        const userRole = req.session.userRole;
+
+        // Fetch sold items (items with Sold status) - Filtered by branch for manager
+        let soldItemsQuery = `
+            SELECT pi.imei, p.model_name, p.variant, i.invoice_number, i.transaction_date
+            FROM product_items pi
+            JOIN products p ON pi.product_id = p.id
+            JOIN incomes i ON pi.income_id = i.id
+            WHERE pi.status = 'Sold' AND p.company_id = ?
+        `;
+        const soldParams = [companyId];
+        if (userRole === 'manager' && branchId) {
+            soldItemsQuery += ' AND p.branch_id = ?';
+            soldParams.push(branchId);
+        }
+        soldItemsQuery += ' ORDER BY i.transaction_date DESC';
+        const [soldItems] = await db.query(soldItemsQuery, soldParams);
+
+        // Fetch return logs (negative quantities or REFUND- invoices) - Filtered by branch for manager
+        let returnLogsQuery = `
+            SELECT i.*, p.model_name, p.variant, b.name as branch_name
+            FROM incomes i
+            JOIN products p ON i.product_id = p.id
+            JOIN branches b ON i.branch_id = b.id
+            WHERE i.company_id = ? AND (i.quantity < 0 OR i.invoice_number LIKE 'REFUND-%')
+        `;
+        const returnParams = [companyId];
+        if (userRole === 'manager' && branchId) {
+            returnLogsQuery += ' AND i.branch_id = ?';
+            returnParams.push(branchId);
+        }
+        returnLogsQuery += ' ORDER BY i.transaction_date DESC';
+        const [returnLogs] = await db.query(returnLogsQuery, returnParams);
+
+        res.render('finance/returns', {
+            soldItems,
+            returnLogs,
+            user: {
+                name: req.session.userName,
+                role: req.session.userRole,
+                branchId: req.session.branchId
+            }
+        });
+    } catch (error) {
+        res.status(500).send("Gagal memuat halaman retur barang: " + error.message);
+    }
+};
+
+exports.processReturn = async (req, res) => {
+    const connection = await db.getConnection();
+    try {
+        await connection.beginTransaction();
+
+        const { imei, status, notes } = req.body;
+        const companyId = req.session.companyId;
+
+        // 1. Dapatkan detail unit terjual dan data penjualannya
+        const [itemRows] = await connection.query(`
+            SELECT pi.id as item_id, pi.product_id, pi.income_id, p.cost_price, p.selling_price, p.model_name, p.variant, i.invoice_number, i.employee_id, i.branch_id
+            FROM product_items pi
+            JOIN products p ON pi.product_id = p.id
+            JOIN incomes i ON pi.income_id = i.id
+            WHERE pi.imei = ? AND p.company_id = ? AND pi.status = 'Sold'
+        `, [imei, companyId]);
+
+        if (itemRows.length === 0) {
+            throw new Error('Data penjualan unit IMEI tersebut tidak ditemukan atau sudah diproses retur sebelumnya.');
+        }
+
+        const item = itemRows[0];
+
+        // Keamanan: Manajer hanya boleh memproses retur barang dari cabang mereka sendiri
+        if (req.session.userRole === 'manager' && req.session.branchId && parseInt(item.branch_id) !== parseInt(req.session.branchId)) {
+            throw new Error('Akses ditolak: Anda tidak memiliki wewenang untuk memproses retur barang cabang ruko lain.');
+        }
+
+        // 2. Hitung nominal penyeimbang (Contra-Revenue)
+        const refundSellingPrice = -1 * parseFloat(item.selling_price);
+        const originalTax = parseFloat((item.selling_price - (item.selling_price / 1.11)).toFixed(2));
+        const refundTaxAmount = -1 * originalTax;
+
+        let refundCostPrice = 0;
+        let refundInvoiceNumber = `REFUND-${item.invoice_number}-DEFECTIVE`;
+
+        if (status === 'Returned') {
+            // Jika Returned (Layak Jual), kurangi total_cost_price untuk menyeimbangkan (kembali ke gudang)
+            refundCostPrice = -1 * parseFloat(item.cost_price);
+            refundInvoiceNumber = `REFUND-${item.invoice_number}`;
+        }
+
+        const refundProfit = refundSellingPrice - refundCostPrice;
+
+        // 3. Masukkan transaksi penyeimbang ke tabel incomes
+        const [refundResult] = await connection.query(`
+            INSERT INTO incomes (company_id, branch_id, product_id, invoice_number, quantity, total_selling_price, total_cost_price, profit, employee_id, tax_amount)
+            VALUES (?, ?, ?, ?, -1, ?, ?, ?, ?, ?)
+        `, [companyId, item.branch_id, item.product_id, refundInvoiceNumber, refundSellingPrice, refundCostPrice, refundProfit, item.employee_id || null, refundTaxAmount]);
+
+        // 4. Update status unit IMEI (Available atau Defective) dan lepas dari invoice lama
+        await connection.query(`
+            UPDATE product_items 
+            SET status = ?, income_id = NULL 
+            WHERE id = ?
+        `, [status, item.item_id]);
+
+        // 5. Jika status 'Returned' (layak jual kembali), kembalikan unit ke stok cabang
+        if (status === 'Returned') {
+            await connection.query(`
+                UPDATE products 
+                SET stock = stock + 1 
+                WHERE id = ? AND company_id = ?
+            `, [item.product_id, companyId]);
+        }
+
+        // 6. Log aktivitas ke audit logs
+        AuditLog.log(
+            req.session.userId,
+            req.session.userName,
+            req.session.userRole,
+            'Product Returned',
+            `Memproses retur IMEI ${imei} (${item.model_name} ${item.variant}). Tipe: ${status}. Alasan: ${notes}. Jurnal refund: Rp ${Math.abs(refundSellingPrice).toLocaleString('id-ID')}`,
+            req.ip,
+            companyId
+        );
+
+        await connection.commit();
+        res.redirect('/finance/returns');
+    } catch (error) {
+        await connection.rollback();
+        res.status(500).send("Gagal memproses retur barang: " + error.message);
+    } finally {
+        connection.release();
     }
 };

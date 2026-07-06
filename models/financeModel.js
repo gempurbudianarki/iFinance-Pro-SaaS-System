@@ -31,7 +31,7 @@ const Finance = {
             const totalExpense = expenseRow[0] && expenseRow[0].total_expense ? parseFloat(expenseRow[0].total_expense) : 0;
             
             const netProfit = grossProfit - totalExpense;
-            const currentCapital = totalCapital - totalExpense + totalIncome;
+            const currentCapital = totalCapital - totalExpense + grossProfit;
 
             return { totalCapital, currentCapital, totalIncome, grossProfit, totalExpense, netProfit };
         } catch (error) {
@@ -62,13 +62,16 @@ const Finance = {
         return rows;
     },
 
-    getProductsByBranch: async (companyId, branchId = null, connection = null) => {
+    getProductsByBranch: async (companyId, branchId = null, includeEmpty = false, connection = null) => {
         const executor = connection || db;
+        const stockFilter = includeEmpty ? '' : ' AND p.stock > 0';
+        const stockFilterSingle = includeEmpty ? '' : ' AND stock > 0';
+
         if (branchId) {
-            const [rows] = await executor.query('SELECT * FROM products WHERE company_id = ? AND branch_id = ? AND stock > 0', [companyId, branchId]);
+            const [rows] = await executor.query(`SELECT p.*, b.name as branch_name FROM products p JOIN branches b ON p.branch_id = b.id WHERE p.company_id = ? AND p.branch_id = ?${stockFilter}`, [companyId, branchId]);
             return rows;
         }
-        const [rows] = await executor.query('SELECT p.*, b.name as branch_name FROM products p JOIN branches b ON p.branch_id = b.id WHERE p.company_id = ? AND p.stock > 0', [companyId]);
+        const [rows] = await executor.query(`SELECT p.*, b.name as branch_name FROM products p JOIN branches b ON p.branch_id = b.id WHERE p.company_id = ?${stockFilter}`, [companyId]);
         return rows;
     },
 
@@ -98,9 +101,12 @@ const Finance = {
         const totalSell = sell * quantity;
         const profit = totalSell - totalCost;
 
+        // Hitung PPN 11% secara inklusif (DPP = total / 1.11, PPN = total - DPP)
+        const taxAmount = parseFloat((totalSell - (totalSell / 1.11)).toFixed(2));
+
         const [result] = await executor.query(
-            'INSERT INTO incomes (company_id, branch_id, product_id, quantity, total_selling_price, total_cost_price, profit, employee_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-            [companyId, branchId, productId, quantity, totalSell, totalCost, profit, employeeId || null]
+            'INSERT INTO incomes (company_id, branch_id, product_id, quantity, total_selling_price, total_cost_price, profit, employee_id, tax_amount) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            [companyId, branchId, productId, quantity, totalSell, totalCost, profit, employeeId || null, taxAmount]
         );
         await executor.query('UPDATE products SET stock = stock - ? WHERE id = ? AND company_id = ?', [quantity, productId, companyId]);
         return result.insertId;

@@ -53,13 +53,17 @@ const AuditLog = {
 
     // Retrieve all audit logs ordered by time
     getAll: async (companyId = null) => {
-        let query = 'SELECT * FROM audit_logs';
+        let query = `
+            SELECT a.*, c.name as company_name 
+            FROM audit_logs a
+            LEFT JOIN companies c ON a.company_id = c.id
+        `;
         const params = [];
         if (companyId !== null) {
-            query += ' WHERE company_id = ?';
+            query += ' WHERE a.company_id = ?';
             params.push(companyId);
         }
-        query += ' ORDER BY created_at DESC LIMIT 500';
+        query += ' ORDER BY a.created_at DESC LIMIT 500';
         const [rows] = await db.query(query, params);
         return rows;
     }

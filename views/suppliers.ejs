@@ -3,8 +3,14 @@
 <!-- Page Title -->
 <div class="mb-8 relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
     <div>
-        <h2 class="text-3xl font-black text-slate-800 tracking-tight font-outfit">Mitra Supplier & Restok Stok</h2>
-        <p class="text-slate-500 text-xs mt-1">Kelola vendor mitra supplier iPhone dan buat nota pesanan pasokan restok stok barang.</p>
+        <div class="flex items-center gap-2 mb-2">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-100 text-amber-600 text-[9px] font-black uppercase tracking-wider font-outfit">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                Supplier
+            </span>
+        </div>
+        <h2 class="text-2xl font-black text-slate-800 tracking-tight font-outfit leading-none">Mitra Supplier &amp; Restok Stok</h2>
+        <p class="text-xs text-slate-400 mt-1.5 font-medium">Kelola vendor mitra supplier iPhone dan buat nota pesanan pasokan restok stok barang.</p>
     </div>
 </div>
 
@@ -98,7 +104,7 @@
                         <select name="product_id" required class="w-full p-3 clay-input text-xs font-medium text-slate-700 cursor-pointer">
                             <% products.forEach(prod => { %>
                                 <option value="<%= prod.id %>">
-                                    <%= prod.model_name %> — <%= prod.variant %> · Cabang: <%= prod.branch_name || 'Aktif' %>
+                                    <%= prod.model_name %> -- <%= prod.variant %> · Cabang: <%= prod.branch_name || 'Aktif' %>
                                 </option>
                             <% }) %>
                         </select>
@@ -106,9 +112,15 @@
 
                     <!-- Input Nomor IMEI -->
                     <div class="md:col-span-2">
-                        <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5 pl-1">Nomor Seri IMEI (Pisahkan dengan koma jika lebih dari 1)</label>
-                        <textarea id="restockImeis" name="imeis" placeholder="Contoh: IMEI-15PM-001, IMEI-15PM-002, ..." rows="2" required
-                            class="w-full p-3 clay-input text-xs font-medium text-slate-700 resize-none"></textarea>
+                        <% if (planTier === 'enterprise') { %>
+                            <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5 pl-1">Nomor Seri IMEI (Pisahkan dengan koma jika lebih dari 1)</label>
+                            <textarea id="restockImeis" name="imeis" placeholder="Contoh: IMEI-15PM-001, IMEI-15PM-002, ..." rows="2" required
+                                class="w-full p-3 clay-input text-xs font-medium text-slate-700 resize-none"></textarea>
+                        <% } else { %>
+                            <label class="block text-[10px] font-black text-slate-300 uppercase tracking-widest mb-1.5 pl-1">Nomor Seri IMEI (Khusus Paket Enterprise)</label>
+                            <textarea id="restockImeis" name="imeis" placeholder="Fitur pelacakan IMEI dinonaktifkan untuk paket Anda. Harap upgrade ke Paket Enterprise." rows="2" disabled
+                                class="w-full p-3 clay-input text-xs font-medium text-slate-400 bg-slate-50 border-slate-100 cursor-not-allowed resize-none"></textarea>
+                        <% } %>
                     </div>
                 </div>
 
@@ -163,8 +175,8 @@
                             <td class="py-3 text-slate-500 max-w-xs truncate"><%= sup.address %></td>
                             <td class="py-3 text-center">
                                 <div class="inline-flex gap-1.5">
-                                    <button onclick="openEditModal('<%= sup.id %>', '<%= sup.name %>', '<%= sup.contact %>', '<%= sup.address %>')"
-                                        class="clay-btn clay-blue px-3 py-1.5 text-[10px] font-black cursor-pointer">Edit</button>
+                                    <button data-id="<%= sup.id %>" data-name="<%= sup.name %>" data-contact="<%= sup.contact %>" data-address="<%= sup.address %>" onclick="openEditModal(this)"
+                                         class="clay-btn clay-blue px-3 py-1.5 text-[10px] font-black cursor-pointer">Edit</button>
                                     <a href="/finance/suppliers/delete/<%= sup.id %>"
                                         onclick="return confirm('Hapus supplier ini?')"
                                         class="clay-btn clay-rose px-3 py-1.5 text-[10px] font-black">Hapus</a>
@@ -210,8 +222,8 @@
                                 <span class="text-slate-400 font-normal text-[10px] block"><%= po.variant %></span>
                             </td>
                             <td class="py-3 text-center font-black text-sky-600"><%= po.quantity %> unit</td>
-                            <td class="py-3 text-right text-slate-500">Rp <%= po.cost_price.toLocaleString('id-ID') %></td>
-                            <td class="py-3 text-right font-bold text-rose-600">Rp <%= (po.cost_price * po.quantity).toLocaleString('id-ID') %></td>
+                            <td class="py-3 text-right text-slate-500">Rp <%= parseFloat(po.cost_price || 0).toLocaleString('id-ID') %></td>
+                            <td class="py-3 text-right font-bold text-rose-600">Rp <%= (parseFloat(po.cost_price || 0) * parseInt(po.quantity || 1)).toLocaleString('id-ID') %></td>
                         </tr>
                     <% }) %>
                 <% } %>
@@ -249,8 +261,13 @@
 
 <script>
     function validateRestockForm(form) {
+        const planTier = '<%= planTier %>';
+        if (planTier !== 'enterprise') {
+            return true;
+        }
+
         const qty = parseInt(form.quantity.value) || 0;
-        const imeisVal = form.imeis.value.trim();
+        const imeisVal = form.imeis ? form.imeis.value.trim() : '';
         
         // Pemisahan koma dan filter kosong
         const imeiList = imeisVal.split(',').map(i => i.trim()).filter(i => i.length > 0);
@@ -262,7 +279,11 @@
         return true;
     }
 
-    function openEditModal(id, name, contact, address) {
+    function openEditModal(btn) {
+        const id = btn.getAttribute('data-id');
+        const name = btn.getAttribute('data-name');
+        const contact = btn.getAttribute('data-contact');
+        const address = btn.getAttribute('data-address');
         document.getElementById('editSupplierId').value = id;
         document.getElementById('editSupplierName').value = name;
         document.getElementById('editSupplierContact').value = contact;

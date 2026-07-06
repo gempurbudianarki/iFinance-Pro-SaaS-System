@@ -39,13 +39,38 @@ exports.getDashboard = async (req, res) => {
         // 6. Ambil Semua Kode Promo
         const [promoCodes] = await db.query("SELECT * FROM promo_codes ORDER BY created_at DESC");
 
+        // 7. Sebaran Paket Langganan (SaaS Plan Tiers Distribution)
+        const [tierRows] = await db.query("SELECT plan_tier, COUNT(*) AS count FROM companies GROUP BY plan_tier");
+        const planDistribution = { trial: 0, basic: 0, pro: 0, enterprise: 0 };
+        tierRows.forEach(r => {
+            if (planDistribution[r.plan_tier] !== undefined) {
+                planDistribution[r.plan_tier] = r.count;
+            }
+        });
+
+        // 8. Diagnostik Kesehatan & Data Multi-Tenant Platform
+        const [isolatedDbRows] = await db.query("SELECT COUNT(*) AS total FROM companies WHERE db_host IS NOT NULL AND db_name IS NOT NULL");
+        const isolatedDbCount = isolatedDbRows[0].total || 0;
+        
+        const memoryUsage = process.memoryUsage();
+        const diagnostics = {
+            nodeVersion: process.version,
+            platform: process.platform,
+            memoryRss: (memoryUsage.rss / 1024 / 1024).toFixed(2) + ' MB',
+            memoryHeap: (memoryUsage.heapUsed / 1024 / 1024).toFixed(2) + ' MB',
+            dbStatus: 'Online',
+            isolatedDbs: isolatedDbCount
+        };
+
         res.render('super-admin/dashboard', {
             revenue,
             companiesCount,
             pendingInvoicesCount,
             pendingInvoices,
             saasSettings,
-            promoCodes
+            promoCodes,
+            planDistribution,
+            diagnostics
         });
     } catch (error) {
         res.status(500).send('Gagal memuat dasbor Super Admin: ' + error.message);
@@ -56,9 +81,39 @@ exports.getCompaniesPage = async (req, res) => {
     try {
         // Ambil semua perusahaan
         const [companies] = await db.query('SELECT * FROM companies ORDER BY created_at DESC');
-        res.render('super-admin/companies', { companies });
+        
+        // Fetch branch counts
+        const [branchCounts] = await db.query('SELECT company_id, COUNT(*) AS count FROM branches GROUP BY company_id');
+        const branchMap = {};
+        branchCounts.forEach(r => { branchMap[r.company_id] = r.count; });
+
+        // Fetch employee counts
+        const [employeeCounts] = await db.query('SELECT company_id, COUNT(*) AS count FROM employees GROUP BY company_id');
+        const employeeMap = {};
+        employeeCounts.forEach(r => { employeeMap[r.company_id] = r.count; });
+
+        // Fetch total transactions count
+        const [trxCounts] = await db.query('SELECT company_id, COUNT(*) AS count FROM incomes GROUP BY company_id');
+        const trxMap = {};
+        trxCounts.forEach(r => { trxMap[r.company_id] = r.count; });
+
+        // Fetch total sales revenue
+        const [revenueSums] = await db.query('SELECT company_id, SUM(total_selling_price) AS total FROM incomes GROUP BY company_id');
+        const revenueMap = {};
+        revenueSums.forEach(r => { revenueMap[r.company_id] = parseFloat(r.total || 0); });
+
+        // Merge stats into companies list
+        const enrichedCompanies = companies.map(comp => ({
+            ...comp,
+            branchCount: branchMap[comp.id] || 0,
+            employeeCount: employeeMap[comp.id] || 0,
+            trxCount: trxMap[comp.id] || 0,
+            revenueSum: revenueMap[comp.id] || 0
+        }));
+
+        res.render('super-admin/companies', { companies: enrichedCompanies });
     } catch (error) {
-        res.status(500).send('Gagal memuat halaman manajemen ruko: ' + error.message);
+        res.status(500).send('Gagal memuat halaman manajemen perusahaan: ' + error.message);
     }
 };
 
@@ -87,6 +142,12 @@ exports.postAddCompany = async (req, res) => {
             [company_name, expiresAt, graceUntil, plan_tier, max_branches, max_employees]
         );
         const companyId = compResult.insertId;
+
+        // Auto-Create default branch for manually added companies
+        await db.query(
+            "INSERT INTO branches (company_id, name, location, address) VALUES (?, 'Cabang Utama', 'Pusat', 'Alamat Kantor Utama')",
+            [companyId]
+        );
 
         // 3. Enkripsi Password & Buat User Owner Ruko
         const salt = await bcrypt.genSalt(10);
@@ -331,6 +392,17 @@ exports.postUpdateSettings = async (req, res) => {
 exports.postAddPromo = async (req, res) => {
     try {
         const { code, discount_percent, discount_amount, trial_extension_days, expires_at } = req.body;
+
+        if (discount_percent && (parseFloat(discount_percent) < 0 || parseFloat(discount_percent) > 100)) {
+            return res.status(400).send('Gagal: Persentase diskon harus berada di antara 0% dan 100%.');
+        }
+        if (discount_amount && parseFloat(discount_amount) < 0) {
+            return res.status(400).send('Gagal: Nominal diskon flat tidak boleh bernilai negatif.');
+        }
+        if (trial_extension_days && parseInt(trial_extension_days) < 0) {
+            return res.status(400).send('Gagal: Hari bonus uji coba tidak boleh bernilai negatif.');
+        }
+
         const expDate = expires_at ? new Date(expires_at) : null;
         await db.query(
             'INSERT INTO promo_codes (code, discount_percent, discount_amount, trial_extension_days, expires_at, is_active) VALUES (?, ?, ?, ?, ?, 1)',

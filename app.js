@@ -13,21 +13,100 @@ global.asyncLocalStorage = asyncLocalStorage;
 
 // ── 1. Inisialisasi App ──────────────────────────────────────
 const app  = express();
+app.set('trust proxy', 1); // Percayai proxy Nginx di depan (untuk X-Forwarded-For)
 const PORT = process.env.PORT || 3000;
+
+// Serve static assets first, bypassing rate limiters and body parsers for performance (Industry-Grade)
+app.use(express.static(path.join(__dirname, 'public')));
 
 // ── 1.5. Proteksi Keamanan HTTP Header (Helmet) ─────────────────
 app.use(helmet({
-    contentSecurityPolicy: false, // Nonaktifkan CSP karena memuat Google Fonts & Tailwind CDN
+    crossOriginEmbedderPolicy: false,
+    contentSecurityPolicy: {
+        directives: {
+            defaultSrc: ["'self'"],
+            scriptSrc: [
+                "'self'", 
+                "'unsafe-inline'", 
+                "'unsafe-eval'", 
+                "https://cdn.jsdelivr.net", 
+                "https://cdnjs.cloudflare.com", 
+                "https://*.midtrans.com",
+                "https://*.veritrans.co.id",
+                "https://*.cloudfront.net",
+                "https://*.mixpanel.com",
+                "https://*.google-analytics.com"
+            ],
+            scriptSrcAttr: ["'unsafe-inline'"],
+            styleSrc: [
+                "'self'", 
+                "'unsafe-inline'", 
+                "https://fonts.googleapis.com",
+                "https://*.midtrans.com",
+                "https://*.veritrans.co.id",
+                "https://*.cloudfront.net"
+            ],
+            fontSrc: [
+                "'self'", 
+                "https://fonts.gstatic.com"
+            ],
+            imgSrc: [
+                "'self'", 
+                "data:", 
+                "https://*",
+                "https://*.midtrans.com",
+                "https://*.veritrans.co.id"
+            ],
+            connectSrc: [
+                "'self'", 
+                "https://cdn.jsdelivr.net",
+                "https://*.midtrans.com",
+                "https://*.veritrans.co.id",
+                "https://*.mixpanel.com",
+                "https://*.google-analytics.com"
+            ],
+            frameSrc: [
+                "'self'", 
+                "https://*.midtrans.com",
+                "https://*.veritrans.co.id"
+            ]
+        }
+    },
+    hsts: {
+        maxAge: 31536000, // 1 tahun
+        includeSubDomains: true,
+        preload: true
+    }
 }));
 
-// ── 1.6. Pembatasan Request (Rate Limiter) untuk Autentikasi ─────
-const authRateLimiter = rateLimit({
-    windowMs: 15 * 60 * 1000, // 15 menit
-    max: 100, // Batasi maks 100 request per IP per 15 menit
-    message: 'Terlalu banyak percobaan akses dari alamat IP Anda. Silakan coba lagi dalam 15 menit.',
+// ── 1.5.5. Tambahan Security Headers (Tingkat Industri) ──────────
+app.use((req, res, next) => {
+    // Membatasi akses sensor browser/fitur sensitif
+    res.setHeader('Permissions-Policy', 'geolocation=(), microphone=(), camera=()');
+    next();
+});
+
+// ── 1.6. Pembatasan Request (Rate Limiter) ──────────────────────
+// Strict rate limiter untuk autentikasi sensitif (login, register)
+const strictRateLimiter = rateLimit({
+    windowMs: 1 * 60 * 1000, // 1 menit
+    max: 5, // Batasi maks 5 request per IP per menit
+    message: 'Terlalu banyak percobaan akses dari alamat IP Anda (Maksimal 5 kali per menit). Silakan coba lagi beberapa saat lagi.',
     standardHeaders: true,
     legacyHeaders: false,
 });
+
+// Operational rate limiter untuk halaman umum & API
+const operationalRateLimiter = rateLimit({
+    windowMs: 1 * 60 * 1000, // 1 menit
+    max: 100, // Batasi maks 100 request per IP per menit
+    message: 'Terlalu banyak permintaan dari alamat IP Anda (Maksimal 100 kali per menit). Silakan coba lagi beberapa saat lagi.',
+    standardHeaders: true,
+    legacyHeaders: false,
+});
+
+// Gunakan operational rate limiter secara global
+app.use(operationalRateLimiter);
 
 // ── 2. View Engine ───────────────────────────────────────────
 app.set('view engine', 'ejs');
@@ -35,7 +114,7 @@ app.set('views', path.join(__dirname, 'views'));
 
 // ── 3. Middleware Dasar ──────────────────────────────────────
 app.use(bodyParser.urlencoded({ extended: true }));
-app.use(express.static(path.join(__dirname, 'public')));
+app.use(express.json());
 
 // ── 4. Session dengan MySQL Store ──────────────────────────────
 const db = require('./config/db');
@@ -53,9 +132,10 @@ app.use(session({
     resave: false,
     saveUninitialized: false,
     cookie: {
-        secure: false,
-        httpOnly: true,          // Cegah akses JS ke cookie
-        maxAge: 1000 * 60 * 60 * 2  // 2 jam
+        secure: process.env.NODE_ENV === 'production', // true in production
+        httpOnly: true,                                // Prevent JS access to cookie
+        sameSite: 'lax',                               // Protect against CSRF cookie hijacking
+        maxAge: 1000 * 60 * 60 * 2                     // 2 hours
     }
 }));
 
@@ -65,6 +145,109 @@ app.use((req, res, next) => {
         next();
     });
 });
+
+// CSRF Protection & Form Auto-Injection Middleware
+app.use((req, res, next) => {
+    if (!req.session) return next();
+
+    // 1. Generate CSRF token if not exists
+    if (!req.session.csrfToken) {
+        req.session.csrfToken = require('crypto').randomBytes(24).toString('hex');
+    }
+    const token = req.session.csrfToken;
+    res.locals.csrfToken = token;
+
+    // 2. Validate state-changing methods (POST, PUT, DELETE, PATCH)
+    const method = req.method.toUpperCase();
+    if (['POST', 'PUT', 'DELETE', 'PATCH'].includes(method)) {
+        // Bypass CSRF check for public Midtrans notification Webhook (Industrial Standard)
+        if (req.path === '/billing/webhook') {
+            return next();
+        }
+        
+        const clientToken = req.body._csrf || req.headers['x-csrf-token'];
+        if (!clientToken || clientToken !== token) {
+            return res.status(403).render('error', {
+                code:      '403',
+                title:     'Akses Ditolak (CSRF)',
+                message:   'Sesi validasi form Anda tidak valid atau telah kedaluwarsa. Silakan muat ulang halaman dan coba lagi.',
+                backUrl:   req.session.userId ? '/' : '/welcome',
+                backLabel: req.session.userId ? 'Kembali ke Dasbor' : 'Kembali ke Beranda'
+            });
+        }
+    }
+
+    // 3. Wrap res.render to auto-inject CSRF hidden input into EJS forms
+    const originalRender = res.render;
+    res.render = function (view, options, callback) {
+        const self = this;
+        let done = callback;
+        let opts = options || {};
+
+        if (typeof options === 'function') {
+            done = options;
+            opts = {};
+        }
+
+        originalRender.call(self, view, opts, (err, html) => {
+            if (err) {
+                if (typeof done === 'function') return done(err);
+                return next(err);
+            }
+            // Auto inject csrf input into POST forms
+            const modifiedHtml = html.replace(/(<form[^>]*method=["']post["'][^>]*>)/gi, (match) => {
+                return `${match}\n<input type="hidden" name="_csrf" value="${token}">`;
+            });
+
+            if (typeof done === 'function') {
+                done(null, modifiedHtml);
+            } else {
+                self.send(modifiedHtml);
+            }
+        });
+    };
+
+    next();
+});
+
+// Database Self-Migrations
+(async () => {
+    try {
+        // 1. Add physical DB connection credentials columns to companies
+        const [columnsCompany] = await db.query("SHOW COLUMNS FROM companies LIKE 'db_host'");
+        if (columnsCompany.length === 0) {
+            console.log('📦 [DB Migration] Menambahkan kolom isolasi fisik ke tabel companies...');
+            await db.query(`
+                ALTER TABLE companies 
+                ADD COLUMN db_host VARCHAR(255) DEFAULT NULL,
+                ADD COLUMN db_port INT DEFAULT NULL,
+                ADD COLUMN db_user VARCHAR(255) DEFAULT NULL,
+                ADD COLUMN db_password VARCHAR(255) DEFAULT NULL,
+                ADD COLUMN db_name VARCHAR(255) DEFAULT NULL
+            `);
+            console.log('✅ [DB Migration] Kolom isolasi fisik berhasil ditambahkan.');
+        }
+
+        // 2. Add tax_amount column to incomes table
+        const [columnsIncome] = await db.query("SHOW COLUMNS FROM incomes LIKE 'tax_amount'");
+        if (columnsIncome.length === 0) {
+            console.log('📦 [DB Migration] Menambahkan kolom tax_amount ke tabel incomes...');
+            await db.query("ALTER TABLE incomes ADD COLUMN tax_amount DECIMAL(15, 2) DEFAULT 0.00");
+            console.log('✅ [DB Migration] Kolom tax_amount berhasil ditambahkan.');
+        }
+
+        // 3. Update status enum in product_items table
+        console.log('📦 [DB Migration] Memperbarui status enum di tabel product_items...');
+        await db.query(`
+            ALTER TABLE product_items 
+            MODIFY COLUMN status ENUM('Available', 'Sold', 'Transferred', 'Returned', 'Defective') 
+            NOT NULL DEFAULT 'Available'
+        `);
+        console.log('✅ [DB Migration] Status enum di tabel product_items berhasil diperbarui.');
+    } catch (err) {
+        console.error('❌ [DB Migration] Gagal menjalankan migrasi:', err.message);
+    }
+})();
 
 // ── 4.5. Global Locals (user tersedia di semua view EJS) ─────
 app.use(async (req, res, next) => {
@@ -116,8 +299,15 @@ const authController   = require('./controllers/authController');
 // Halaman Welcome — URL bersih: /welcome
 app.get('/welcome', authController.getWelcome);
 
-// Terapkan Rate Limiter pada rute autentikasi
-app.use('/auth', authRateLimiter);
+// Halaman Legal — Publik (tanpa autentikasi)
+const legalController = require('./controllers/legalController');
+app.get('/legal/privacy', legalController.getPrivacy);
+app.get('/legal/terms',   legalController.getTerms);
+app.get('/legal/refund',  legalController.getRefund);
+
+// Terapkan Strict Rate Limiter pada rute autentikasi sensitif
+app.post('/auth/login', strictRateLimiter);
+app.post('/auth/register-tenant', strictRateLimiter);
 
 // Auth routes (/auth/login, /auth/logout, /auth/users, dll.)
 app.use('/auth', authRoutes);
@@ -159,6 +349,16 @@ app.use((err, req, res, next) => {
 });
 
 // ── 9. Jalankan Server ───────────────────────────────────────
-app.listen(PORT, () => {
-    console.log(`✅ iFinance Pro berjalan di http://localhost:${PORT}`);
-});
+// Menguji koneksi database utama sebelum membuka port HTTP (Tingkat Industri)
+(async () => {
+    try {
+        await db.query('SELECT 1');
+        console.log('✅ [Database] Berhasil terhubung ke database utama.');
+        app.listen(PORT, () => {
+            console.log(`✅ iFinance Pro berjalan di http://localhost:${PORT}`);
+        });
+    } catch (err) {
+        console.error('❌ [Database Error] Gagal terhubung ke database utama pada saat boot:', err.message);
+        process.exit(1);
+    }
+})();

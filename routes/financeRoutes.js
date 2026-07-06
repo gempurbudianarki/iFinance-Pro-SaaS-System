@@ -10,7 +10,7 @@ router.get('/dashboard', isAuthenticated, hasRole(['owner', 'manager']), finance
 router.get('/cashier', isAuthenticated, financeController.getCashierPage);
 
 // Alamat: http://localhost:3000/finance
-router.get('/', isAuthenticated, financeController.getFinancePage);
+router.get('/', isAuthenticated, hasRole(['owner', 'manager']), financeController.getFinancePage);
 
 // Jalur Aksi Form Input
 router.post('/product/add', isAuthenticated, hasRole(['owner', 'manager']), financeController.createProduct);
@@ -37,5 +37,9 @@ router.get('/expense/delete/:id', isAuthenticated, hasRole(['owner', 'manager'])
 // Tiket Bantuan / Dukungan Teknis Klien
 router.get('/support', isAuthenticated, hasRole(['owner', 'manager']), financeController.getSupportPage);
 router.post('/support/add', isAuthenticated, hasRole(['owner', 'manager']), financeController.postAddSupportTicket);
+
+// Manajemen Retur Unit & Refund
+router.get('/returns', isAuthenticated, hasRole(['owner', 'manager']), financeController.getReturnsPage);
+router.post('/returns/process', isAuthenticated, hasRole(['owner', 'manager']), financeController.processReturn);
 
 module.exports = router;

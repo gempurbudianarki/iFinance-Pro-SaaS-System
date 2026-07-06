@@ -35,6 +35,29 @@ const Transfer = {
         // 2. Reduce stock at source product
         await executor.query('UPDATE products SET stock = stock - ? WHERE id = ? AND company_id = ?', [quantity, productId, companyId]);
 
+        // 2.5. Pengecekan IMEI jika paketnya Enterprise
+        const [[company]] = await executor.query('SELECT plan_tier FROM companies WHERE id = ?', [companyId]);
+        const isEnterprise = company && company.plan_tier === 'enterprise';
+
+        const [itemsToTransfer] = await executor.query(
+            'SELECT id FROM product_items WHERE product_id = ? AND status = \'Available\' LIMIT ?',
+            [productId, quantity]
+        );
+
+        if (isEnterprise) {
+            if (itemsToTransfer.length !== parseInt(quantity)) {
+                throw new Error(`Data IMEI untuk produk ini tidak sinkron di database. Ditemukan ${itemsToTransfer.length} IMEI aktif dari ${quantity} unit yang ingin ditransfer. Mohon hubungi admin.`);
+            }
+        }
+
+        if (itemsToTransfer.length > 0) {
+            const itemIds = itemsToTransfer.map(item => item.id);
+            await executor.query(
+                'UPDATE product_items SET status = \'Transferred\' WHERE id IN (?)',
+                [itemIds]
+            );
+        }
+
         // 3. Record stock transfer log as In Transit
         await executor.query(
             'INSERT INTO stock_transfers (company_id, product_id, from_branch_id, to_branch_id, quantity, status) VALUES (?, ?, ?, ?, ?, ?)',
@@ -62,14 +85,40 @@ const Transfer = {
             [transfer.to_branch_id, model_name, variant, companyId]
         );
 
+        let targetProdId;
         if (targetProd.length > 0) {
+            targetProdId = targetProd[0].id;
             // Increase stock
-            await executor.query('UPDATE products SET stock = stock + ? WHERE id = ? AND company_id = ?', [transfer.quantity, targetProd[0].id, companyId]);
+            await executor.query('UPDATE products SET stock = stock + ? WHERE id = ? AND company_id = ?', [transfer.quantity, targetProdId, companyId]);
         } else {
             // Create product at target branch
-            await executor.query(
+            const [insertResult] = await executor.query(
                 'INSERT INTO products (company_id, branch_id, model_name, variant, cost_price, selling_price, stock) VALUES (?, ?, ?, ?, ?, ?, ?)',
                 [companyId, transfer.to_branch_id, model_name, variant, cost_price, selling_price, transfer.quantity]
+            );
+            targetProdId = insertResult.insertId;
+        }
+
+        // 3.5. Pindahkan unit IMEI ter-transit ke produk cabang tujuan dan ubah status ke 'Available'
+        const [[companyApprove]] = await executor.query('SELECT plan_tier FROM companies WHERE id = ?', [companyId]);
+        const isEnterpriseApprove = companyApprove && companyApprove.plan_tier === 'enterprise';
+
+        const [transferredItems] = await executor.query(
+            'SELECT id FROM product_items WHERE product_id = ? AND status = \'Transferred\' LIMIT ?',
+            [transfer.product_id, transfer.quantity]
+        );
+
+        if (isEnterpriseApprove) {
+            if (transferredItems.length !== parseInt(transfer.quantity)) {
+                throw new Error(`Data IMEI ter-transit tidak sinkron di database. Ditemukan ${transferredItems.length} dari ${transfer.quantity} unit.`);
+            }
+        }
+
+        if (transferredItems.length > 0) {
+            const itemIds = transferredItems.map(item => item.id);
+            await executor.query(
+                'UPDATE product_items SET product_id = ?, status = \'Available\' WHERE id IN (?)',
+                [targetProdId, itemIds]
             );
         }
 

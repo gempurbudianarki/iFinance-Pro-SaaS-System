@@ -4,3 +4,6 @@ node_modules/
 .DS_Store
 Thumbs.db
 public/uploads/
+__pycache__/
+*.pyc
+.gemini/

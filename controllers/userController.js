@@ -74,14 +74,36 @@ exports.editUser = async (req, res) => {
 
         const { id, name, email, role, branch_id } = req.body;
         const companyId = req.session.companyId;
+
+        // Fetch old user details
+        const [oldUserRows] = await db.query('SELECT name, email, role, branch_id FROM users WHERE id = ? AND company_id = ?', [id, companyId]);
+        if (oldUserRows.length === 0) {
+            return res.status(404).send('Akun tidak ditemukan.');
+        }
+        const oldUser = oldUserRows[0];
+
         await User.update(companyId, id, name, email, role, branch_id);
+
+        // Generate JSON diff log
+        const changes = {};
+        if (oldUser.name !== name) changes.name = { old: oldUser.name, new: name };
+        if (oldUser.email !== email) changes.email = { old: oldUser.email, new: email };
+        if (oldUser.role !== role) changes.role = { old: oldUser.role, new: role };
+        if (parseInt(oldUser.branch_id) !== parseInt(branch_id)) changes.branch_id = { old: oldUser.branch_id, new: branch_id };
+
+        const detailsObj = {
+            action: 'UPDATE_USER',
+            target_table: 'users',
+            record_id: parseInt(id),
+            changes: changes
+        };
 
         AuditLog.log(
             req.session.userId,
             req.session.userName,
             req.session.userRole,
             'Account Updated',
-            `Memperbarui akun ID ${id}: Nama=${name}, Email=${email}, Peran=${role}`,
+            JSON.stringify(detailsObj),
             req.ip,
             companyId
         );

@@ -152,19 +152,25 @@ exports.postRegisterTenant = async (req, res) => {
         await connection.commit();
         connection.release();
 
-        // 4. Set session untuk log in langsung
-        req.session.userId = userId;
-        req.session.userName = owner_name.trim();
-        req.session.userRole = 'owner';
-        req.session.branchId = null;
-        req.session.companyId = companyId;
-        req.session.showWelcome = true;
-        if (promo_code) {
-            req.session.promoCode = promo_code.trim().toUpperCase();
-        }
+        // 4. Regenerasi sesi untuk mencegah Session Fixation Attack
+        req.session.regenerate((err) => {
+            if (err) {
+                return res.render('register-tenant', { error: 'Terjadi kesalahan sistem saat mendaftarkan sesi. Silakan coba lagi.' });
+            }
 
-        // 5. Redirect ke halaman pemilihan paket
-        res.redirect('/select-plan');
+            req.session.userId = userId;
+            req.session.userName = owner_name.trim();
+            req.session.userRole = 'owner';
+            req.session.branchId = null;
+            req.session.companyId = companyId;
+            req.session.showWelcome = true;
+            if (promo_code) {
+                req.session.promoCode = promo_code.trim().toUpperCase();
+            }
+
+            // 5. Redirect ke halaman pemilihan paket
+            res.redirect('/select-plan');
+        });
     } catch (error) {
         try {
             await connection.rollback();

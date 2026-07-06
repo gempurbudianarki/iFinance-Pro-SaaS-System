@@ -33,7 +33,7 @@
                         <option value="" disabled selected>Pilih model iPhone...</option>
                         <% products.forEach(prod => { %>
                             <option value="<%= prod.id %>" data-name="<%= prod.model_name %>" data-variant="<%= prod.variant %>" data-price="<%= prod.selling_price %>" data-stock="<%= prod.stock %>">
-                                <%= prod.model_name %> - <%= prod.variant %> (Rp <%= prod.selling_price.toLocaleString('id-ID') %>)
+                                <%= prod.model_name %> - <%= prod.variant %> (Rp <%= parseFloat(prod.selling_price || 0).toLocaleString('id-ID') %>)
                             </option>
                         <% }) %>
                     </select>
@@ -132,7 +132,7 @@
                             <tr class="hover:bg-slate-50/50 transition">
                                 <td class="py-3.5 pl-2 font-bold text-slate-800 font-outfit"><%= prod.model_name %></td>
                                 <td class="py-3.5 text-slate-500 font-medium"><%= prod.variant %></td>
-                                <td class="py-3.5 text-right font-black text-emerald-600">Rp <%= prod.selling_price.toLocaleString('id-ID') %></td>
+                                <td class="py-3.5 text-right font-black text-emerald-600">Rp <%= parseFloat(prod.selling_price || 0).toLocaleString('id-ID') %></td>
                                 <td class="py-3.5 text-center font-outfit">
                                     <% if (prod.stock === 0) { %>
                                         <span class="inline-block px-2.5 py-0.5 rounded-lg text-[9px] font-bold bg-rose-500/10 text-rose-600 border border-rose-500/20">HABIS</span>
@@ -150,10 +150,11 @@
         </div>
     </div>
 </div>
+<div id="pos-imeis-data" data-imeis="<%= JSON.stringify(productItems) %>" class="hidden"></div>
 
 <script>
-    // Inject available IMEIs from EJS
-    const dbImeis = <%- JSON.stringify(productItems) %>;
+    // Inject available IMEIs from EJS via data attribute
+    const dbImeis = JSON.parse(document.getElementById('pos-imeis-data').getAttribute('data-imeis'));
     
     // POS Cart State
     const cart = [];
@@ -170,8 +171,9 @@
             return;
         }
 
-        // Filter IMEIs belonging to selected product
-        const filteredImeis = dbImeis.filter(item => item.product_id === productId);
+        // Filter IMEIs belonging to selected product, excluding those already in cart
+        const addedImeis = cart.map(item => item.imei).filter(Boolean);
+        const filteredImeis = dbImeis.filter(item => item.product_id === productId && !addedImeis.includes(item.imei));
         
         if (filteredImeis.length > 0) {
             imeiSelect.innerHTML = '<option value="" disabled selected>-- Pilih IMEI Unit (Wajib) --</option>';

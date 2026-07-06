@@ -2,15 +2,21 @@
 
 <!-- Page Title -->
 <div class="mb-8 relative z-10">
-    <h2 class="text-3xl font-black text-slate-800 tracking-tight font-outfit">Transfer Stok Antar Cabang</h2>
-    <p class="text-slate-500 text-xs mt-1">Pindahkan unit barang dagangan iPhone dari satu cabang ritel ke cabang ritel lainnya untuk penyeimbangan stok.</p>
+    <div class="flex items-center gap-2 mb-2">
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-purple-50 border border-purple-100 text-purple-600 text-[9px] font-black uppercase tracking-wider font-outfit">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" /></svg>
+            Transfer Stok
+        </span>
+    </div>
+    <h2 class="text-2xl font-black text-slate-800 tracking-tight font-outfit leading-none">Transfer Stok Antar Cabang</h2>
+    <p class="text-xs text-slate-400 mt-1.5 font-medium">Pindahkan unit barang dagangan iPhone dari satu cabang ritel ke cabang ritel lainnya untuk penyeimbangan stok.</p>
 </div>
 
 <!-- Forms & Table Section -->
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 relative z-10">
     
     <!-- Initiate Stock Transfer Form -->
-    <div class="clay-card p-6 h-fit">
+    <div class="clay-card rounded-3xl p-6 h-fit">
         <h3 class="text-xs font-bold mb-5 text-purple-600 flex items-center gap-2 font-outfit uppercase tracking-wider">
             <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
@@ -77,18 +83,18 @@
     </div>
 
     <!-- Transfers Logs Table -->
-    <div class="lg:col-span-2 clay-card p-6">
+    <div class="lg:col-span-2 clay-card rounded-3xl p-6">
         <h3 class="text-xs font-bold mb-4 text-purple-600 uppercase tracking-wider font-outfit">Log Transaksi Transfer Stok</h3>
-        <div class="overflow-x-auto">
+        <div class="overflow-x-auto max-h-[500px]">
             <table class="w-full text-left text-xs border-collapse">
-                <thead>
-                    <tr class="border-b-2 border-slate-100 text-slate-400 font-outfit">
-                        <th class="pb-3 pl-2">Waktu Transfer</th>
-                        <th class="pb-3">Keterangan iPhone</th>
-                        <th class="pb-3">Dari Cabang</th>
-                        <th class="pb-3">Ke Cabang</th>
-                        <th class="pb-3 text-center">Volume</th>
-                        <th class="pb-3 text-center">Status</th>
+                <thead class="bg-white sticky top-0 text-slate-400 z-10 font-outfit border-b-2 border-slate-100">
+                    <tr>
+                        <th class="p-3 pl-2">Waktu Transfer</th>
+                        <th class="p-3">Keterangan iPhone</th>
+                        <th class="p-3">Dari Cabang</th>
+                        <th class="p-3">Ke Cabang</th>
+                        <th class="p-3 text-center">Volume</th>
+                        <th class="p-3 text-center">Status</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 text-slate-700">

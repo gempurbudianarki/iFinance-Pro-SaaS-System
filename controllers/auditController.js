@@ -1,8 +1,19 @@
+const db = require('../config/db');
 const AuditLog = require('../models/auditModel');
 
 exports.getAuditLogsPage = async (req, res) => {
     try {
-        const logs = await AuditLog.getAll(req.session.companyId) || [];
+        const companyId = req.session.companyId;
+
+        // Validasi apakah paket saat ini mendukung Audit Logs (Hanya Pro dan Enterprise - Super Admin Dikecualikan)
+        if (req.session.userRole !== 'super_admin') {
+            const [[company]] = await db.query('SELECT plan_tier FROM companies WHERE id = ?', [companyId]);
+            if (!company || (company.plan_tier !== 'pro' && company.plan_tier !== 'enterprise')) {
+                return res.redirect('/finance/billing?upgrade_needed=audit');
+            }
+        }
+
+        const logs = await AuditLog.getAll(companyId) || [];
         res.render('audit', {
             logs,
             user: {

@@ -4,7 +4,8 @@
   "description": "Sistem Keuangan Multi-Cabang Toko iPhone",
   "main": "app.js",
   "scripts": {
-    "start": "node app.js"
+    "start": "node app.js",
+    "build:css": "tailwindcss -i ./public/css/tailwind-input.css -o ./public/css/tailwind.css --minify"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
@@ -19,5 +20,9 @@
     "helmet": "^8.2.0",
     "multer": "^2.2.0",
     "mysql2": "^3.9.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.3.2",
+    "tailwindcss": "^4.3.2"
   }
 }

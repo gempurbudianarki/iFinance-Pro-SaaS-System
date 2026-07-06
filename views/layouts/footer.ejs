@@ -1,9 +1,9 @@
     </main>
 
-    <!-- Claymorphic Footer -->
-    <footer class="relative z-10 w-full text-center py-6 mt-12 border-t-2 border-slate-100/50">
-        <p class="text-xs text-slate-400 font-medium tracking-wide">&copy; 2026 <span class="font-bold text-slate-500 font-outfit">iFinance Pro Enterprise</span> &middot; Multi-Branch Retail Management.</p>
-        <span class="text-[9px] text-slate-400/70 block mt-1 tracking-widest uppercase font-bold font-outfit">Version 2.0.0 Claymorphism Edition</span>
+    <!-- Professional Footer -->
+    <footer class="relative z-10 w-full text-center py-6 mt-12 border-t border-slate-100">
+        <p class="text-xs text-slate-400 font-medium tracking-wide">&copy; 2026 <span class="font-bold text-slate-600 font-outfit">iFinance Pro Enterprise</span> &middot; Multi-Branch Retail Management.</p>
+        <span class="text-[9px] text-slate-300 block mt-1 tracking-widest uppercase font-bold font-outfit">Version 2.0.0 White Professional Edition</span>
     </footer>
     
     </div> <!-- Close right-side vertical flex wrapper -->
@@ -167,7 +167,7 @@
                         <% } %>
                     </div>
 
-                    <button onclick="closeWelcome()" class="w-full py-3.5 clay-btn clay-blue text-xs uppercase tracking-wider">
+                    <button id="welcomeCloseBtn" class="w-full py-3.5 clay-btn clay-blue text-xs uppercase tracking-wider">
                         Mulai Bekerja
                     </button>
                 </div>
@@ -181,6 +181,10 @@
             }
 
             document.addEventListener("DOMContentLoaded", function() {
+                const closeBtn = document.getElementById('welcomeCloseBtn');
+                if (closeBtn) {
+                    closeBtn.addEventListener('click', closeWelcome);
+                }
                 const canvas = document.getElementById('welcome3DCanvas');
                 if (!canvas) return;
 
@@ -190,7 +194,7 @@
                 camera.position.z = 4.2;
 
                 const renderer = new THREE.WebGLRenderer({ canvas: canvas, alpha: true, antialias: true });
-                renderer.setSize(320, 320);
+                renderer.setSize(160, 160);
                 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 
                 // ── MATERIALS ──────────────────────────────────────────────
