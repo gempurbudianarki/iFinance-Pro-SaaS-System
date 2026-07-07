@@ -5,10 +5,6 @@ const AuditLog = require('../models/auditModel');
 // 1. Menampilkan daftar cabang aktif
 exports.getBranches = async (req, res) => {
     try {
-        // Owner and Manager can view branches list
-        if (req.session.userRole === 'employee') {
-            return res.status(403).send('Akses ditolak: Karyawan tidak memiliki wewenang untuk melihat jaringan cabang.');
-        }
         const branches = await Branch.getAll(req.session.companyId) || [];
         res.render('branches', { branches });
     } catch (error) {
@@ -19,9 +15,6 @@ exports.getBranches = async (req, res) => {
 // 2. Membuat data cabang baru
 exports.createBranch = async (req, res) => {
     try {
-        if (req.session.userRole !== 'owner') {
-            return res.status(403).send('Akses ditolak: Hanya Owner yang dapat meresmikan cabang baru.');
-        }
         const { name, location } = req.body;
 
         // Cek kuota cabang ritel premium
@@ -52,9 +45,6 @@ exports.createBranch = async (req, res) => {
 // 3. Memproses pengubahan identitas ruko cabang
 exports.editBranch = async (req, res) => {
     try {
-        if (req.session.userRole !== 'owner') {
-            return res.status(403).send('Akses ditolak: Hanya Owner yang dapat memperbarui informasi cabang.');
-        }
         const { id, name, location } = req.body;
         const companyId = req.session.companyId;
 
@@ -98,9 +88,6 @@ exports.editBranch = async (req, res) => {
 // 4. Memproses penutupan atau penghapusan ruko cabang
 exports.removeBranch = async (req, res) => {
     try {
-        if (req.session.userRole !== 'owner') {
-            return res.status(403).send('Akses ditolak: Hanya Owner yang dapat menghapus cabang toko.');
-        }
         const { id } = req.params;
         await Branch.deleteBranch(req.session.companyId, id);
 

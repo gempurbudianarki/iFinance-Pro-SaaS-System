@@ -6,11 +6,6 @@ const AuditLog = require('../models/auditModel');
 
 exports.getUsers = async (req, res) => {
     try {
-        // Safeguard: Only owners can manage accounts
-        if (req.session.userRole !== 'owner') {
-            return res.status(403).send('Akses ditolak: Hanya pemilik toko yang dapat mengelola akun pengguna.');
-        }
-
         const companyId = req.session.companyId;
         const users = await User.getAll(companyId) || [];
         const branches = await Branch.getAll(companyId) || [];
@@ -31,10 +26,6 @@ exports.getUsers = async (req, res) => {
 
 exports.createUser = async (req, res) => {
     try {
-        if (req.session.userRole !== 'owner') {
-            return res.status(403).send('Akses ditolak.');
-        }
-
         const { name, email, password, role, branch_id } = req.body;
         const companyId = req.session.companyId;
 
@@ -68,10 +59,6 @@ exports.createUser = async (req, res) => {
 
 exports.editUser = async (req, res) => {
     try {
-        if (req.session.userRole !== 'owner') {
-            return res.status(403).send('Akses ditolak.');
-        }
-
         const { id, name, email, role, branch_id } = req.body;
         const companyId = req.session.companyId;
 
@@ -116,10 +103,6 @@ exports.editUser = async (req, res) => {
 
 exports.changePassword = async (req, res) => {
     try {
-        if (req.session.userRole !== 'owner') {
-            return res.status(403).send('Akses ditolak.');
-        }
-
         const { id, new_password } = req.body;
         const companyId = req.session.companyId;
         const salt = await bcrypt.genSalt(10);
@@ -145,10 +128,6 @@ exports.changePassword = async (req, res) => {
 
 exports.removeUser = async (req, res) => {
     try {
-        if (req.session.userRole !== 'owner') {
-            return res.status(403).send('Akses ditolak.');
-        }
-
         const { id } = req.params;
         const companyId = req.session.companyId;
         // Protect the current logged in user from self deletion

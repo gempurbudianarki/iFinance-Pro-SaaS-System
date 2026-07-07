@@ -30,40 +30,6 @@ exports.isGuest = (req, res, next) => {
 };
 
 /**
- * isOwner — Hanya owner yang boleh akses.
- * Render halaman 403 jika bukan owner.
- */
-exports.isOwner = (req, res, next) => {
-    if (req.session && req.session.userRole === 'owner') {
-        return next();
-    }
-    return res.status(403).render('error', {
-        code: '403',
-        title: 'Akses Ditolak',
-        message: 'Halaman ini hanya dapat diakses oleh Pemilik Usaha (Owner). Hubungi administrator jika Anda merasa ini adalah kesalahan.',
-        backUrl: '/',
-        backLabel: 'Kembali ke Dasbor'
-    });
-};
-
-/**
- * isOwnerOrManager — Owner dan Manager boleh akses.
- */
-exports.isOwnerOrManager = (req, res, next) => {
-    const allowed = ['owner', 'manager'];
-    if (req.session && allowed.includes(req.session.userRole)) {
-        return next();
-    }
-    return res.status(403).render('error', {
-        code: '403',
-        title: 'Akses Ditolak',
-        message: 'Halaman ini hanya dapat diakses oleh Owner atau Manager. Anda tidak memiliki wewenang yang cukup.',
-        backUrl: '/',
-        backLabel: 'Kembali ke Dasbor'
-    });
-};
-
-/**
  * hasRole — Role-based guard dinamis.
  * @param {string[]} allowedRoles — daftar role yang diizinkan
  */
