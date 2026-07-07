@@ -126,6 +126,7 @@ exports.postTestEmail = async (req, res) => {
         });
         res.redirect(`/super-admin/dashboard?test_email=${result.skipped ? 'skipped' : 'sent'}`);
     } catch (error) {
+        console.error('[postTestEmail]', error.message);
         res.redirect('/super-admin/dashboard?test_email=failed');
     }
 };

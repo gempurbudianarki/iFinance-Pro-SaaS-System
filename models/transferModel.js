@@ -41,7 +41,7 @@ const Transfer = {
 
         const [itemsToTransfer] = await executor.query(
             'SELECT id FROM product_items WHERE product_id = ? AND status = \'Available\' LIMIT ?',
-            [productId, quantity]
+            [productId, parseInt(quantity, 10)]
         );
 
         if (isEnterprise) {
