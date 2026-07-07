@@ -4,6 +4,7 @@ const ExcelJS = require('exceljs');
 const db = require('../config/db');
 const AuditLog = require('../models/auditModel');
 const bcrypt = require('bcryptjs');
+const { getEffectiveBranchId, assertBranchOwnership } = require('../utils/scope');
 
 // =========================================================================
 // 1. RENDER DASHBOARD UTAMA DENGAN FILTER GRAFIK (HARIAN, BULANAN, TAHUNAN)
@@ -15,14 +16,13 @@ exports.getDashboardPage = async (req, res) => {
         if (showWelcome) {
             req.session.showWelcome = false;
         }
-        const userBranchId = req.session.branchId;
         const companyId = req.session.companyId;
-        
-        let branchId = req.query.branch_id || null;
-        if (userRole === 'manager') {
-            branchId = userBranchId;
-        } else if (branchId === 'all' || branchId === '') {
-            branchId = null;
+        const effectiveBranchId = getEffectiveBranchId(req);
+
+        let branchId = effectiveBranchId;
+        if (effectiveBranchId === null) {
+            const requested = req.query.branch_id || null;
+            branchId = (requested === 'all' || requested === '') ? null : requested;
         }
         const timeFilter = req.query.filter || 'daily';
 
@@ -172,15 +172,16 @@ exports.getDashboardPage = async (req, res) => {
 // =========================================================================
 exports.getFinancePage = async (req, res) => {
     try {
-        const branchId = req.session.branchId || null;
         const companyId = req.session.companyId;
+        const effectiveBranchId = getEffectiveBranchId(req);
+        const branchId = effectiveBranchId;
 
         let branches = [];
-        if (req.session.userRole === 'owner') {
+        if (effectiveBranchId === null) {
             branches = await Branch.getAll(companyId) || [];
         } else {
             const allBranches = await Branch.getAll(companyId) || [];
-            branches = allBranches.filter(b => b.id === req.session.branchId);
+            branches = allBranches.filter(b => b.id === effectiveBranchId);
         }
         const products = await Finance.getProductsByBranch(companyId, branchId, true) || [];
         const expenseLogs = await Finance.getExpenseLogs(companyId, branchId) || [];
@@ -202,8 +203,9 @@ exports.createProduct = async (req, res) => {
         let { branch_id, model_name, variant, cost_price, selling_price, stock } = req.body;
         const companyId = req.session.companyId;
 
-        if (req.session.userRole !== 'owner') {
-            branch_id = req.session.branchId;
+        const effectiveBranchId = getEffectiveBranchId(req);
+        if (effectiveBranchId !== null) {
+            branch_id = effectiveBranchId;
         }
 
         // Validasi Margin Laba Negatif
@@ -212,11 +214,7 @@ exports.createProduct = async (req, res) => {
         }
 
         // Security check: Verify branch belongs to the company
-        const [branchCheck] = await db.query(
-            'SELECT id FROM branches WHERE id = ? AND company_id = ?',
-            [branch_id, companyId]
-        );
-        if (branchCheck.length === 0) {
+        if (!(await assertBranchOwnership(db, branch_id, companyId))) {
             return res.status(403).send('Akses ditolak: Cabang tidak terdaftar di perusahaan Anda.');
         }
 
@@ -247,16 +245,13 @@ exports.addIncome = async (req, res) => {
         let { branch_id, employee_id, cart_data } = req.body;
         const companyId = req.session.companyId;
 
-        if (req.session.userRole !== 'owner') {
-            branch_id = req.session.branchId;
+        const effectiveBranchId = getEffectiveBranchId(req);
+        if (effectiveBranchId !== null) {
+            branch_id = effectiveBranchId;
         }
 
         // Security check: Verify branch belongs to the company
-        const [branchCheck] = await connection.query(
-            'SELECT id FROM branches WHERE id = ? AND company_id = ?',
-            [branch_id, companyId]
-        );
-        if (branchCheck.length === 0) {
+        if (!(await assertBranchOwnership(connection, branch_id, companyId))) {
             throw new Error('Akses ditolak: Cabang tidak terdaftar di perusahaan Anda.');
         }
 
@@ -378,16 +373,13 @@ exports.addExpense = async (req, res) => {
         let { branch_id, category, amount, description } = req.body;
         const companyId = req.session.companyId;
 
-        if (req.session.userRole !== 'owner') {
-            branch_id = req.session.branchId;
+        const effectiveBranchId = getEffectiveBranchId(req);
+        if (effectiveBranchId !== null) {
+            branch_id = effectiveBranchId;
         }
 
         // Security check: Verify branch belongs to the company
-        const [branchCheck] = await db.query(
-            'SELECT id FROM branches WHERE id = ? AND company_id = ?',
-            [branch_id, companyId]
-        );
-        if (branchCheck.length === 0) {
+        if (!(await assertBranchOwnership(db, branch_id, companyId))) {
             return res.status(403).send('Akses ditolak: Cabang tidak terdaftar di perusahaan Anda.');
         }
 
@@ -423,7 +415,8 @@ exports.editProduct = async (req, res) => {
         if (prodRows.length === 0) {
             return res.status(404).send('Produk tidak ditemukan.');
         }
-        if (req.session.userRole !== 'owner' && prodRows[0].branch_id !== req.session.branchId) {
+        const effectiveBranchId = getEffectiveBranchId(req);
+        if (effectiveBranchId !== null && prodRows[0].branch_id !== effectiveBranchId) {
             return res.status(403).send('Akses ditolak: Anda tidak memiliki wewenang untuk mengedit produk cabang lain.');
         }
 
@@ -477,7 +470,8 @@ exports.removeProduct = async (req, res) => {
         if (prodRows.length === 0) {
             return res.status(404).send('Produk tidak ditemukan.');
         }
-        if (req.session.userRole !== 'owner' && prodRows[0].branch_id !== req.session.branchId) {
+        const effectiveBranchId = getEffectiveBranchId(req);
+        if (effectiveBranchId !== null && prodRows[0].branch_id !== effectiveBranchId) {
             return res.status(403).send('Akses ditolak: Anda tidak memiliki wewenang untuk menghapus produk cabang lain.');
         }
 
@@ -509,7 +503,8 @@ exports.editExpense = async (req, res) => {
         if (expRows.length === 0) {
             return res.status(404).send('Pengeluaran tidak ditemukan.');
         }
-        if (req.session.userRole !== 'owner' && expRows[0].branch_id !== req.session.branchId) {
+        const effectiveBranchId = getEffectiveBranchId(req);
+        if (effectiveBranchId !== null && expRows[0].branch_id !== effectiveBranchId) {
             return res.status(403).send('Akses ditolak: Anda tidak memiliki wewenang untuk mengubah pengeluaran cabang lain.');
         }
 
@@ -556,7 +551,8 @@ exports.removeExpense = async (req, res) => {
         if (expRows.length === 0) {
             return res.status(404).send('Pengeluaran tidak ditemukan.');
         }
-        if (req.session.userRole !== 'owner' && expRows[0].branch_id !== req.session.branchId) {
+        const effectiveBranchId = getEffectiveBranchId(req);
+        if (effectiveBranchId !== null && expRows[0].branch_id !== effectiveBranchId) {
             return res.status(403).send('Akses ditolak: Anda tidak memiliki wewenang untuk menghapus pengeluaran cabang lain.');
         }
 
@@ -587,12 +583,13 @@ exports.getEmployeePage = async (req, res) => {
         const branchId = req.session.branchId || null;
         const companyId = req.session.companyId;
 
+        const effectiveBranchId = getEffectiveBranchId(req);
         let branches = [];
-        if (req.session.userRole === 'owner') {
+        if (effectiveBranchId === null) {
             branches = await Branch.getAll(companyId) || [];
         } else {
             const allBranches = await Branch.getAll(companyId) || [];
-            branches = allBranches.filter(b => b.id === req.session.branchId);
+            branches = allBranches.filter(b => b.id === effectiveBranchId);
         }
         const employees = await Finance.getEmployeesByBranch(companyId, branchId) || [];
         const currentMonth = new Date().toLocaleString('id-ID', { month: 'long', year: 'numeric' });
@@ -611,8 +608,9 @@ exports.addEmployee = async (req, res) => {
         let { branch_id, name, position, salary, email, password } = req.body;
         const companyId = req.session.companyId;
 
-        if (req.session.userRole !== 'owner') {
-            branch_id = req.session.branchId;
+        const effectiveBranchId = getEffectiveBranchId(req);
+        if (effectiveBranchId !== null) {
+            branch_id = effectiveBranchId;
         }
 
         // Security check: Verify branch belongs to the company
@@ -679,11 +677,12 @@ exports.editEmployee = async (req, res) => {
         if (empRows.length === 0) {
             return res.status(404).send('Karyawan tidak ditemukan.');
         }
-        if (req.session.userRole !== 'owner') {
-            if (empRows[0].branch_id !== req.session.branchId) {
+        const effectiveBranchId = getEffectiveBranchId(req);
+        if (effectiveBranchId !== null) {
+            if (empRows[0].branch_id !== effectiveBranchId) {
                 return res.status(403).send('Akses ditolak: Anda tidak memiliki wewenang untuk mengedit karyawan cabang lain.');
             }
-            branch_id = req.session.branchId;
+            branch_id = effectiveBranchId;
         }
 
         // Pengecekan Keamanan: Pastikan cabang tujuan terdaftar di perusahaan Anda
@@ -723,7 +722,8 @@ exports.removeEmployee = async (req, res) => {
         if (empRows.length === 0) {
             return res.status(404).send('Karyawan tidak ditemukan.');
         }
-        if (req.session.userRole !== 'owner' && empRows[0].branch_id !== req.session.branchId) {
+        const effectiveBranchId = getEffectiveBranchId(req);
+        if (effectiveBranchId !== null && empRows[0].branch_id !== effectiveBranchId) {
             return res.status(403).send('Akses ditolak: Anda tidak memiliki wewenang untuk menghapus karyawan cabang lain.');
         }
 
@@ -758,7 +758,8 @@ exports.processSalary = async (req, res) => {
         if (empRows.length === 0) {
             throw new Error('Karyawan tidak ditemukan.');
         }
-        if (req.session.userRole !== 'owner' && empRows[0].branch_id !== req.session.branchId) {
+        const effectiveBranchId = getEffectiveBranchId(req);
+        if (effectiveBranchId !== null && empRows[0].branch_id !== effectiveBranchId) {
             throw new Error('Akses ditolak: Anda tidak memiliki wewenang untuk memproses gaji karyawan cabang lain.');
         }
 
@@ -1033,8 +1034,7 @@ exports.postAddSupportTicket = async (req, res) => {
 exports.getReturnsPage = async (req, res) => {
     try {
         const companyId = req.session.companyId;
-        const branchId = req.session.branchId || null;
-        const userRole = req.session.userRole;
+        const effectiveBranchId = getEffectiveBranchId(req);
 
         // Fetch sold items (items with Sold status) - Filtered by branch for manager
         let soldItemsQuery = `
@@ -1045,9 +1045,9 @@ exports.getReturnsPage = async (req, res) => {
             WHERE pi.status = 'Sold' AND p.company_id = ?
         `;
         const soldParams = [companyId];
-        if (userRole === 'manager' && branchId) {
+        if (effectiveBranchId) {
             soldItemsQuery += ' AND p.branch_id = ?';
-            soldParams.push(branchId);
+            soldParams.push(effectiveBranchId);
         }
         soldItemsQuery += ' ORDER BY i.transaction_date DESC';
         const [soldItems] = await db.query(soldItemsQuery, soldParams);
@@ -1061,9 +1061,9 @@ exports.getReturnsPage = async (req, res) => {
             WHERE i.company_id = ? AND (i.quantity < 0 OR i.invoice_number LIKE 'REFUND-%')
         `;
         const returnParams = [companyId];
-        if (userRole === 'manager' && branchId) {
+        if (effectiveBranchId) {
             returnLogsQuery += ' AND i.branch_id = ?';
-            returnParams.push(branchId);
+            returnParams.push(effectiveBranchId);
         }
         returnLogsQuery += ' ORDER BY i.transaction_date DESC';
         const [returnLogs] = await db.query(returnLogsQuery, returnParams);
@@ -1106,7 +1106,8 @@ exports.processReturn = async (req, res) => {
         const item = itemRows[0];
 
         // Keamanan: Manajer hanya boleh memproses retur barang dari cabang mereka sendiri
-        if (req.session.userRole === 'manager' && req.session.branchId && parseInt(item.branch_id) !== parseInt(req.session.branchId)) {
+        const effectiveBranchId = getEffectiveBranchId(req);
+        if (effectiveBranchId && parseInt(item.branch_id) !== parseInt(effectiveBranchId)) {
             throw new Error('Akses ditolak: Anda tidak memiliki wewenang untuk memproses retur barang cabang ruko lain.');
         }
 
