@@ -29,7 +29,7 @@
             <thead class="bg-white sticky top-0 text-slate-400 z-10 font-outfit border-b-2 border-slate-100">
                 <tr>
                     <th class="p-3 pl-4">Tanggal & Waktu</th>
-                    <% if (user.role === 'super_admin') { %>
+                    <% if (can('super_admin.dashboard')) { %>
                         <th class="p-3">Tenant / Perusahaan</th>
                     <% } %>
                     <th class="p-3">Pengguna</th>
@@ -42,7 +42,7 @@
             <tbody class="divide-y divide-slate-100 text-slate-700">
                 <% if (logs.length === 0) { %>
                     <tr>
-                        <td colspan="<%= user.role === 'super_admin' ? 7 : 6 %>" class="p-6 text-center text-slate-400 italic">Belum ada riwayat aktivitas sistem tercatat.</td>
+                        <td colspan="<%= can('super_admin.dashboard') ? 7 : 6 %>" class="p-6 text-center text-slate-400 italic">Belum ada riwayat aktivitas sistem tercatat.</td>
                     </tr>
                 <% } else { %>
                     <% logs.forEach(log => { 
@@ -70,7 +70,7 @@
                             <td class="p-3 pl-4 text-slate-400 font-medium whitespace-nowrap">
                                 <%= new Date(log.created_at).toLocaleString('id-ID') %>
                             </td>
-                            <% if (user.role === 'super_admin') { %>
+                            <% if (can('super_admin.dashboard')) { %>
                                 <td class="p-3 text-indigo-600 font-black font-outfit">
                                     <%= log.company_name || 'Platform Admin' %>
                                 </td>

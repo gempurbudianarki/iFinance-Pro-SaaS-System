@@ -97,10 +97,16 @@
             <a href="/auth/logout" class="flex-1 py-3.5 rounded-2xl clay-btn-slate font-bold text-xs transition duration-200 text-center">
                 Keluar Akun
             </a>
-            <% if (typeof user !== 'undefined' && user && user.role === 'owner') { %>
-            <a href="/select-plan" class="flex-1 py-3.5 rounded-2xl clay-btn-indigo font-black text-xs transition duration-200 text-white text-center">
-                Buka Panel Billing
-            </a>
+            <% if (typeof user !== 'undefined' && user && can('billing.manage')) { %>
+                <% if (reason === 'suspended') { %>
+                    <a href="mailto:admin@acehtanggap.cloud" class="flex-1 py-3.5 rounded-2xl clay-btn-indigo font-black text-xs transition duration-200 text-white text-center">
+                        Hubungi Admin
+                    </a>
+                <% } else { %>
+                    <a href="/select-plan" class="flex-1 py-3.5 rounded-2xl clay-btn-indigo font-black text-xs transition duration-200 text-white text-center">
+                        Buka Panel Billing
+                    </a>
+                <% } %>
             <% } %>
         </div>
     </div>

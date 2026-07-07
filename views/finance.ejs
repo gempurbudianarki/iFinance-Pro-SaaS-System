@@ -12,7 +12,7 @@
     <p class="text-xs text-slate-400 mt-1.5 font-medium">Daftarkan inventaris pasokan barang masuk dan kelola pos pengeluaran biaya operasional ritel.</p>
 </div>
 
-<% if (user.role !== 'employee') { %>
+<% if (can('finance.manage')) { %>
 <!-- Grid Forms -->
 <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-12 relative z-10">
     
@@ -134,12 +134,12 @@
                     <tr class="border-b-2 border-slate-100 text-slate-400 font-outfit">
                         <th class="pb-3 pl-2">Model iPhone</th>
                         <th class="pb-3">Varian & Warna</th>
-                        <% if (user.role !== 'employee') { %>
+                        <% if (can('finance.manage')) { %>
                             <th class="pb-3 text-right">Harga Modal</th>
                         <% } %>
                         <th class="pb-3 text-right">Harga Jual</th>
                         <th class="pb-3 text-center">Stok</th>
-                        <% if (user.role !== 'employee') { %>
+                        <% if (can('finance.manage')) { %>
                             <th class="pb-3 text-center">Aksi</th>
                         <% } %>
                     </tr>
@@ -152,7 +152,7 @@
                             <tr class="hover:bg-slate-50/50 transition">
                                 <td class="py-3.5 pl-2 font-bold text-slate-800 font-outfit"><%= prod.model_name %></td>
                                 <td class="py-3.5 text-slate-500 font-medium"><%= prod.variant %></td>
-                                <% if (user.role !== 'employee') { %>
+                                <% if (can('finance.manage')) { %>
                                     <td class="py-3.5 text-right font-semibold text-slate-600">Rp <%= parseFloat(prod.cost_price || 0).toLocaleString('id-ID') %></td>
                                 <% } %>
                                 <td class="py-3.5 text-right text-emerald-600 font-bold">Rp <%= parseFloat(prod.selling_price || 0).toLocaleString('id-ID') %></td>
@@ -161,7 +161,7 @@
                                         <%= prod.stock %> Unit
                                     </span>
                                 </td>
-                                <% if (user.role !== 'employee') { %>
+                                <% if (can('finance.manage')) { %>
                                     <td class="py-3.5 text-center">
                                         <div class="inline-flex gap-1.5">
                                             <button data-id="<%= prod.id %>" data-model="<%= prod.model_name %>" data-variant="<%= prod.variant %>" data-cost="<%= prod.cost_price %>" data-sell="<%= prod.selling_price %>" data-stock="<%= prod.stock %>" onclick="openProductModal(this)" class="bg-blue-500/10 text-blue-600 hover:bg-blue-500 hover:text-white px-2.5 py-1 rounded-lg border border-blue-500/20 transition text-[10px] font-bold cursor-pointer">Ubah</button>
@@ -177,7 +177,7 @@
         </div>
     </div>
 
-    <% if (user.role !== 'employee') { %>
+    <% if (can('finance.manage')) { %>
     <!-- Expenses Table -->
     <div class="clay-card p-6">
         <h3 class="text-xs font-bold mb-4 text-rose-600 uppercase tracking-wider font-outfit">Log Pengeluaran Ruko</h3>
