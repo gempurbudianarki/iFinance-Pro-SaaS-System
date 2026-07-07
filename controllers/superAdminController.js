@@ -1,6 +1,7 @@
 const db = require('../config/db');
 const bcrypt = require('bcryptjs');
 const AuditLog = require('../models/auditModel');
+const mailer = require('../utils/mailer');
 
 // Helper to add months to a date
 function addMonths(date, months) {
@@ -108,6 +109,23 @@ exports.getAuditLogsPage = async (req, res) => {
         });
     } catch (error) {
         res.status(500).send('Gagal memuat log audit platform: ' + error.message);
+    }
+};
+
+exports.postTestEmail = async (req, res) => {
+    try {
+        const { to } = req.body;
+        if (!to) {
+            return res.status(400).send('Alamat email tujuan wajib diisi.');
+        }
+        const result = await mailer.sendMail({
+            to,
+            subject: 'Test Email — iFinance Pro Platform',
+            html: '<p>Ini adalah email uji coba dari panel Super Admin iFinance Pro. Jika Anda menerima email ini, konfigurasi pengiriman email platform berfungsi dengan benar.</p>'
+        });
+        res.redirect(`/super-admin/dashboard?test_email=${result.skipped ? 'skipped' : 'sent'}`);
+    } catch (error) {
+        res.redirect('/super-admin/dashboard?test_email=failed');
     }
 };
 

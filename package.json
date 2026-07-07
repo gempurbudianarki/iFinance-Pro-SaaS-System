@@ -19,7 +19,9 @@
     "express-session": "^1.19.0",
     "helmet": "^8.2.0",
     "multer": "^2.2.0",
-    "mysql2": "^3.9.7"
+    "mysql2": "^3.9.7",
+    "resend": "^4.0.1",
+    "node-cron": "^3.0.3"
   },
   "devDependencies": {
     "@tailwindcss/cli": "^4.3.2",

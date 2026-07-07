@@ -297,6 +297,13 @@ app.use(async (req, res, next) => {
 const subscriptionMiddleware = require('./middleware/subscriptionMiddleware');
 app.use(subscriptionMiddleware);
 
+// Jadwal pengingat kedaluwarsa langganan (harian jam 08:00 waktu server)
+const cron = require('node-cron');
+const { runExpiryReminders } = require('./jobs/expiryReminders');
+cron.schedule('0 8 * * *', () => {
+    runExpiryReminders().catch(err => console.error('[expiryReminders] Gagal menjalankan jadwal harian:', err.message));
+});
+
 // ── 5. Import Routes & Controllers ──────────────────────────
 const dashboardRoutes  = require('./routes/dashboardRoutes');
 const branchRoutes     = require('./routes/branchRoutes');

@@ -14,6 +14,7 @@ router.post('/super-admin/companies/unsuspend', isAuthenticated, requirePermissi
 router.post('/super-admin/invoices/approve', isAuthenticated, requirePermission('super_admin.invoices'), superAdminController.postApproveInvoice);
 router.post('/super-admin/invoices/reject', isAuthenticated, requirePermission('super_admin.invoices'), superAdminController.postRejectInvoice);
 router.post('/super-admin/settings/update', isAuthenticated, requirePermission('super_admin.settings'), superAdminController.postUpdateSettings);
+router.post('/super-admin/settings/test-email', isAuthenticated, requirePermission('super_admin.settings'), superAdminController.postTestEmail);
 router.post('/super-admin/promos/add', isAuthenticated, requirePermission('super_admin.promos'), superAdminController.postAddPromo);
 router.post('/super-admin/promos/toggle', isAuthenticated, requirePermission('super_admin.promos'), superAdminController.postTogglePromo);
 

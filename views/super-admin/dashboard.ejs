@@ -246,6 +246,20 @@
                 Simpan Konfigurasi
             </button>
         </form>
+
+        <% if (locals.query && query.test_email) { %>
+            <div class="mt-3 p-3 rounded-xl text-[10px] font-bold <%= query.test_email === 'sent' ? 'bg-emerald-50 text-emerald-600 border border-emerald-200' : (query.test_email === 'skipped' ? 'bg-amber-50 text-amber-600 border border-amber-200' : 'bg-rose-50 text-rose-600 border border-rose-200') %>">
+                <% if (query.test_email === 'sent') { %>Email test berhasil dikirim.<% } %>
+                <% if (query.test_email === 'skipped') { %>Pengiriman email belum dikonfigurasi (RESEND_API_KEY kosong) — dilewati, tidak error.<% } %>
+                <% if (query.test_email === 'failed') { %>Gagal mengirim email test.<% } %>
+            </div>
+        <% } %>
+        <form action="/super-admin/settings/test-email" method="POST" class="flex items-center gap-2 mt-3">
+            <input type="email" name="to" required placeholder="alamat@email-tujuan.com" class="flex-1 p-2.5 rounded-xl clay-input text-[10px]">
+            <button type="submit" class="cursor-pointer px-4 py-2.5 bg-slate-700 hover:bg-slate-800 text-white font-black rounded-xl transition-all text-[9px] uppercase font-outfit tracking-wider shadow-sm whitespace-nowrap">
+                Kirim Test Email
+            </button>
+        </form>
     </div>
 
     <!-- Create Voucher -->
