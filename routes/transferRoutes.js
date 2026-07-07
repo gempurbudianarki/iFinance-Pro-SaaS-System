@@ -1,11 +1,11 @@
 const express = require('express');
 const router = express.Router();
 const transferController = require('../controllers/transferController');
-const { isAuthenticated, hasRole } = require('../middleware/authMiddleware');
+const { isAuthenticated, requirePermission } = require('../middleware/authMiddleware');
 
 // Mount on /finance
-router.get('/transfers', isAuthenticated, hasRole(['owner', 'manager']), transferController.getTransfersPage);
-router.post('/transfers/add', isAuthenticated, hasRole(['owner', 'manager']), transferController.executeTransfer);
-router.post('/transfers/approve', isAuthenticated, hasRole(['owner', 'manager']), transferController.approveTransfer);
+router.get('/transfers', isAuthenticated, requirePermission('transfers.manage'), transferController.getTransfersPage);
+router.post('/transfers/add', isAuthenticated, requirePermission('transfers.manage'), transferController.executeTransfer);
+router.post('/transfers/approve', isAuthenticated, requirePermission('transfers.manage'), transferController.approveTransfer);
 
 module.exports = router;
