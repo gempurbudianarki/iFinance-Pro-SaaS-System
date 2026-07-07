@@ -399,6 +399,17 @@ exports.voidIncome = async (req, res) => {
             throw new Error('Batas waktu pembatalan (15 menit) sudah lewat. Silakan gunakan menu Retur untuk mengoreksi transaksi ini.');
         }
 
+        // Cegah pembatalan ganda: jika sebagian/seluruh unit dari transaksi ini sudah diproses via menu Retur
+        // (baris penyeimbang berawalan 'REFUND-<invoice>'), stok sudah dikembalikan sebagian oleh proses retur
+        // tersebut — membatalkan transaksi ini juga akan mengembalikan stok dua kali (double-restore).
+        const [refundRows] = await connection.query(
+            "SELECT id FROM incomes WHERE company_id = ? AND invoice_number LIKE CONCAT('REFUND-', ?, '%') LIMIT 1",
+            [companyId, income.invoice_number]
+        );
+        if (refundRows.length > 0) {
+            throw new Error('Transaksi ini sudah diproses sebagian/seluruhnya melalui menu Retur dan tidak dapat dibatalkan di sini. Silakan hubungi manajer untuk penyesuaian manual.');
+        }
+
         await connection.query("UPDATE incomes SET status = 'Voided' WHERE id = ?", [id]);
 
         await connection.query(

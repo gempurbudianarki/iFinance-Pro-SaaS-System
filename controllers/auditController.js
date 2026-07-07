@@ -13,7 +13,7 @@ exports.getAuditLogsPage = async (req, res) => {
             }
         }
 
-        const { rows: logs } = await AuditLog.getAll({ companyId });
+        const { rows: logs } = await AuditLog.getAll({ companyId, pageSize: 500 });
         res.render('audit', {
             logs,
             user: {
