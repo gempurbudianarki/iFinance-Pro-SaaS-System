@@ -44,8 +44,8 @@ exports.getDashboardPage = async (req, res) => {
 
         if (timeFilter === 'yearly') {
             incomeSql = `
-                SELECT DATE_FORMAT(transaction_date, '%Y') AS periode, SUM(total_selling_price) AS total 
-                FROM incomes WHERE company_id = ? ${branchId ? 'AND branch_id = ?' : ''} 
+                SELECT DATE_FORMAT(transaction_date, '%Y') AS periode, SUM(total_selling_price) AS total
+                FROM incomes WHERE company_id = ? AND status = 'Completed' ${branchId ? 'AND branch_id = ?' : ''}
                 GROUP BY DATE_FORMAT(transaction_date, '%Y') ORDER BY MIN(transaction_date) ASC LIMIT 5`;
             expenseSql = `
                 SELECT DATE_FORMAT(expense_date, '%Y') AS periode, SUM(amount) AS total 
@@ -53,8 +53,8 @@ exports.getDashboardPage = async (req, res) => {
                 GROUP BY DATE_FORMAT(expense_date, '%Y') ORDER BY MIN(expense_date) ASC LIMIT 5`;
         } else if (timeFilter === 'monthly') {
             incomeSql = `
-                SELECT DATE_FORMAT(transaction_date, '%b %Y') AS periode, SUM(total_selling_price) AS total 
-                FROM incomes WHERE company_id = ? ${branchId ? 'AND branch_id = ?' : ''} 
+                SELECT DATE_FORMAT(transaction_date, '%b %Y') AS periode, SUM(total_selling_price) AS total
+                FROM incomes WHERE company_id = ? AND status = 'Completed' ${branchId ? 'AND branch_id = ?' : ''}
                 GROUP BY DATE_FORMAT(transaction_date, '%b %Y'), YEAR(transaction_date), MONTH(transaction_date) ORDER BY MIN(transaction_date) ASC LIMIT 6`;
             expenseSql = `
                 SELECT DATE_FORMAT(expense_date, '%b %Y') AS periode, SUM(amount) AS total 
@@ -63,8 +63,8 @@ exports.getDashboardPage = async (req, res) => {
         } else {
             // Default Skala Harian (daily)
             incomeSql = `
-                SELECT DATE_FORMAT(transaction_date, '%d %b') AS periode, SUM(total_selling_price) AS total 
-                FROM incomes WHERE company_id = ? ${branchId ? 'AND branch_id = ?' : ''} 
+                SELECT DATE_FORMAT(transaction_date, '%d %b') AS periode, SUM(total_selling_price) AS total
+                FROM incomes WHERE company_id = ? AND status = 'Completed' ${branchId ? 'AND branch_id = ?' : ''}
                 GROUP BY DATE_FORMAT(transaction_date, '%d %b'), DATE(transaction_date) ORDER BY MIN(transaction_date) ASC LIMIT 7`;
             expenseSql = `
                 SELECT DATE_FORMAT(expense_date, '%d %b') AS periode, SUM(amount) AS total 
@@ -376,12 +376,18 @@ exports.voidIncome = async (req, res) => {
         const { id } = req.params;
         const companyId = req.session.companyId;
 
-        const [rows] = await connection.query('SELECT * FROM incomes WHERE id = ? AND company_id = ?', [id, companyId]);
+        const [rows] = await connection.query(
+            "SELECT *, TIMESTAMPDIFF(MINUTE, transaction_date, NOW()) AS minutes_elapsed FROM incomes WHERE id = ? AND company_id = ?",
+            [id, companyId]
+        );
         if (rows.length === 0) {
             throw new Error('Transaksi penjualan tidak ditemukan.');
         }
         const income = rows[0];
 
+        if (income.quantity <= 0) {
+            throw new Error('Transaksi ini bukan transaksi penjualan yang dapat dibatalkan.');
+        }
         if (income.created_by_user_id !== req.session.userId) {
             throw new Error('Akses ditolak: Anda hanya dapat membatalkan transaksi yang Anda buat sendiri.');
         }
@@ -389,8 +395,7 @@ exports.voidIncome = async (req, res) => {
             throw new Error('Transaksi ini sudah dibatalkan sebelumnya.');
         }
 
-        const minutesElapsed = (Date.now() - new Date(income.transaction_date).getTime()) / 60000;
-        if (minutesElapsed > 15) {
+        if (income.minutes_elapsed > 15) {
             throw new Error('Batas waktu pembatalan (15 menit) sudah lewat. Silakan gunakan menu Retur untuk mengoreksi transaksi ini.');
         }
 
@@ -888,7 +893,7 @@ exports.getCashierPage = async (req, res) => {
             `SELECT i.id, i.invoice_number, i.quantity, i.total_selling_price, i.transaction_date, i.status, p.model_name, p.variant
              FROM incomes i
              JOIN products p ON i.product_id = p.id
-             WHERE i.company_id = ? AND i.created_by_user_id = ? AND i.transaction_date >= (NOW() - INTERVAL 15 MINUTE)
+             WHERE i.company_id = ? AND i.created_by_user_id = ? AND i.quantity > 0 AND i.transaction_date >= (NOW() - INTERVAL 15 MINUTE)
              ORDER BY i.transaction_date DESC`,
             [companyId, req.session.userId]
         );

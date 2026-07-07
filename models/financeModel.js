@@ -142,7 +142,7 @@ const Finance = {
             CASE WHEN e.last_paid_period = ? THEN 'Sudah Dibayar' ELSE 'Belum Dibayar' END as salary_status
             FROM employees e 
             JOIN branches b ON e.branch_id = b.id
-            LEFT JOIN incomes i ON e.id = i.employee_id AND MONTH(i.transaction_date) = ? AND YEAR(i.transaction_date) = ?
+            LEFT JOIN incomes i ON e.id = i.employee_id AND MONTH(i.transaction_date) = ? AND YEAR(i.transaction_date) = ? AND i.status = 'Completed'
             WHERE e.company_id = ?
         `;
         const params = [periodMonth, monthNum, yearNum, companyId];
@@ -170,7 +170,7 @@ const Finance = {
         const query = `
             SELECT e.*, (COALESCE(SUM(i.quantity), 0) * 100000) as commission
             FROM employees e
-            LEFT JOIN incomes i ON e.id = i.employee_id AND MONTH(i.transaction_date) = ? AND YEAR(i.transaction_date) = ?
+            LEFT JOIN incomes i ON e.id = i.employee_id AND MONTH(i.transaction_date) = ? AND YEAR(i.transaction_date) = ? AND i.status = 'Completed'
             WHERE e.id = ? AND e.company_id = ?
             GROUP BY e.id
         `;
