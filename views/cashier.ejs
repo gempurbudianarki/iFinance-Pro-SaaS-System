@@ -150,6 +150,54 @@
         </div>
     </div>
 </div>
+
+<div class="clay-card p-6 mt-8 relative z-10">
+    <h3 class="text-xs font-bold mb-4 text-rose-600 flex items-center gap-2 font-outfit uppercase tracking-wider">
+        Transaksi Saya (15 Menit Terakhir)
+    </h3>
+    <% if (recentSales.length === 0) { %>
+        <p class="text-xs text-slate-400 italic">Belum ada transaksi dalam 15 menit terakhir.</p>
+    <% } else { %>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs border-collapse">
+                <thead class="text-slate-400 border-b-2 border-slate-100">
+                    <tr>
+                        <th class="p-2">Invoice</th>
+                        <th class="p-2">Produk</th>
+                        <th class="p-2">Qty</th>
+                        <th class="p-2">Total</th>
+                        <th class="p-2">Status</th>
+                        <th class="p-2 text-center">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    <% recentSales.forEach(sale => { %>
+                        <tr>
+                            <td class="p-2 font-mono"><%= sale.invoice_number %></td>
+                            <td class="p-2"><%= sale.model_name %> <%= sale.variant %></td>
+                            <td class="p-2"><%= sale.quantity %></td>
+                            <td class="p-2">Rp <%= parseFloat(sale.total_selling_price).toLocaleString('id-ID') %></td>
+                            <td class="p-2">
+                                <% if (sale.status === 'Voided') { %>
+                                    <span class="text-rose-500 font-bold">Dibatalkan</span>
+                                <% } else { %>
+                                    <span class="text-emerald-600 font-bold">Selesai</span>
+                                <% } %>
+                            </td>
+                            <td class="p-2 text-center">
+                                <% if (sale.status === 'Completed') { %>
+                                    <form action="/finance/income/<%= sale.id %>/void" method="POST" class="inline" onsubmit="return confirm('Batalkan transaksi ini? Stok & IMEI akan dikembalikan.')">
+                                        <button type="submit" class="cursor-pointer px-3 py-1 bg-rose-100 text-rose-600 hover:bg-rose-200 font-bold rounded-lg text-[10px] uppercase">Batalkan</button>
+                                    </form>
+                                <% } %>
+                            </td>
+                        </tr>
+                    <% }) %>
+                </tbody>
+            </table>
+        </div>
+    <% } %>
+</div>
 <div id="pos-imeis-data" data-imeis="<%= JSON.stringify(productItems) %>" class="hidden"></div>
 
 <script>

@@ -15,6 +15,7 @@ router.get('/', isAuthenticated, requirePermission('finance.view'), financeContr
 // Jalur Aksi Form Input
 router.post('/product/add', isAuthenticated, requirePermission('finance.manage'), financeController.createProduct);
 router.post('/income', isAuthenticated, requirePermission('finance.cashier'), financeController.addIncome); // Cashier sales allowed for all
+router.post('/income/:id/void', isAuthenticated, requirePermission('finance.cashier'), financeController.voidIncome);
 router.post('/expense', isAuthenticated, requirePermission('finance.manage'), financeController.addExpense);
 
 // Jalur Log & Excel

@@ -113,13 +113,13 @@ exports.getCompaniesPage = async (req, res) => {
         const employeeMap = {};
         employeeCounts.forEach(r => { employeeMap[r.company_id] = r.count; });
 
-        // Fetch total transactions count
-        const [trxCounts] = await db.query('SELECT company_id, COUNT(*) AS count FROM incomes GROUP BY company_id');
+        // Fetch total transactions count (excludes voided sales)
+        const [trxCounts] = await db.query("SELECT company_id, COUNT(*) AS count FROM incomes WHERE status = 'Completed' GROUP BY company_id");
         const trxMap = {};
         trxCounts.forEach(r => { trxMap[r.company_id] = r.count; });
 
-        // Fetch total sales revenue
-        const [revenueSums] = await db.query('SELECT company_id, SUM(total_selling_price) AS total FROM incomes GROUP BY company_id');
+        // Fetch total sales revenue (excludes voided sales)
+        const [revenueSums] = await db.query("SELECT company_id, SUM(total_selling_price) AS total FROM incomes WHERE status = 'Completed' GROUP BY company_id");
         const revenueMap = {};
         revenueSums.forEach(r => { revenueMap[r.company_id] = parseFloat(r.total || 0); });
 

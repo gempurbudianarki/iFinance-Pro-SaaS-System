@@ -324,9 +324,9 @@ exports.addIncome = async (req, res) => {
 
             // Insert single income record linked by invoiceNumber
             const [incomeResult] = await connection.query(
-                `INSERT INTO incomes (company_id, branch_id, product_id, invoice_number, quantity, total_selling_price, total_cost_price, profit, employee_id, tax_amount) 
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-                [companyId, branch_id, product_id, invoiceNumber, quantity, totalSellingPrice, totalCostPrice, profit, employee_id || null, taxAmount]
+                `INSERT INTO incomes (company_id, branch_id, product_id, invoice_number, quantity, total_selling_price, total_cost_price, profit, employee_id, tax_amount, created_by_user_id)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                [companyId, branch_id, product_id, invoiceNumber, quantity, totalSellingPrice, totalCostPrice, profit, employee_id || null, taxAmount, req.session.userId]
             );
 
             const incomeId = incomeResult.insertId;
@@ -363,6 +363,65 @@ exports.addIncome = async (req, res) => {
         await connection.rollback();
         console.error('[addIncome Error]', error.message);
         res.status(500).send("Gagal input nota penjualan kasir: " + error.message); 
+    } finally {
+        connection.release();
+    }
+};
+
+exports.voidIncome = async (req, res) => {
+    const connection = await db.getConnection();
+    try {
+        await connection.beginTransaction();
+
+        const { id } = req.params;
+        const companyId = req.session.companyId;
+
+        const [rows] = await connection.query('SELECT * FROM incomes WHERE id = ? AND company_id = ?', [id, companyId]);
+        if (rows.length === 0) {
+            throw new Error('Transaksi penjualan tidak ditemukan.');
+        }
+        const income = rows[0];
+
+        if (income.created_by_user_id !== req.session.userId) {
+            throw new Error('Akses ditolak: Anda hanya dapat membatalkan transaksi yang Anda buat sendiri.');
+        }
+        if (income.status !== 'Completed') {
+            throw new Error('Transaksi ini sudah dibatalkan sebelumnya.');
+        }
+
+        const minutesElapsed = (Date.now() - new Date(income.transaction_date).getTime()) / 60000;
+        if (minutesElapsed > 15) {
+            throw new Error('Batas waktu pembatalan (15 menit) sudah lewat. Silakan gunakan menu Retur untuk mengoreksi transaksi ini.');
+        }
+
+        await connection.query("UPDATE incomes SET status = 'Voided' WHERE id = ?", [id]);
+
+        await connection.query(
+            "UPDATE product_items SET status = 'Available', income_id = NULL WHERE income_id = ?",
+            [id]
+        );
+
+        await connection.query(
+            'UPDATE products SET stock = stock + ? WHERE id = ? AND company_id = ?',
+            [income.quantity, income.product_id, companyId]
+        );
+
+        await connection.commit();
+
+        AuditLog.log(
+            req.session.userId,
+            req.session.userName,
+            req.session.userRole,
+            'Sale Voided',
+            `Membatalkan transaksi penjualan No Invoice ${income.invoice_number} (${income.quantity} unit)`,
+            req.ip,
+            companyId
+        );
+
+        res.redirect('/finance/cashier');
+    } catch (error) {
+        await connection.rollback();
+        res.status(500).send('Gagal membatalkan transaksi: ' + error.message);
     } finally {
         connection.release();
     }
@@ -817,17 +876,28 @@ exports.getCashierPage = async (req, res) => {
         
         // Fetch available IMEI items
         const [productItems] = await db.query(
-            `SELECT pi.* 
+            `SELECT pi.*
              FROM product_items pi
              JOIN products p ON pi.product_id = p.id
              WHERE pi.status = 'Available' AND p.company_id = ? ${branchId ? 'AND p.branch_id = ?' : ''}`,
             branchId ? [companyId, branchId] : [companyId]
         );
-        
+
+        // Fetch this cashier's own sales from the last 15 minutes (void-eligibility window)
+        const [recentSales] = await db.query(
+            `SELECT i.id, i.invoice_number, i.quantity, i.total_selling_price, i.transaction_date, i.status, p.model_name, p.variant
+             FROM incomes i
+             JOIN products p ON i.product_id = p.id
+             WHERE i.company_id = ? AND i.created_by_user_id = ? AND i.transaction_date >= (NOW() - INTERVAL 15 MINUTE)
+             ORDER BY i.transaction_date DESC`,
+            [companyId, req.session.userId]
+        );
+
         res.render('cashier', {
             products,
             employees,
             productItems: productItems || [],
+            recentSales: recentSales || [],
             user: {
                 name: req.session.userName,
                 role: req.session.userRole,
@@ -1129,9 +1199,9 @@ exports.processReturn = async (req, res) => {
 
         // 3. Masukkan transaksi penyeimbang ke tabel incomes
         const [refundResult] = await connection.query(`
-            INSERT INTO incomes (company_id, branch_id, product_id, invoice_number, quantity, total_selling_price, total_cost_price, profit, employee_id, tax_amount)
-            VALUES (?, ?, ?, ?, -1, ?, ?, ?, ?, ?)
-        `, [companyId, item.branch_id, item.product_id, refundInvoiceNumber, refundSellingPrice, refundCostPrice, refundProfit, item.employee_id || null, refundTaxAmount]);
+            INSERT INTO incomes (company_id, branch_id, product_id, invoice_number, quantity, total_selling_price, total_cost_price, profit, employee_id, tax_amount, created_by_user_id)
+            VALUES (?, ?, ?, ?, -1, ?, ?, ?, ?, ?, ?)
+        `, [companyId, item.branch_id, item.product_id, refundInvoiceNumber, refundSellingPrice, refundCostPrice, refundProfit, item.employee_id || null, refundTaxAmount, req.session.userId]);
 
         // 4. Update status unit IMEI (Available atau Defective) dan lepas dari invoice lama
         await connection.query(`

@@ -236,6 +236,18 @@ app.use((req, res, next) => {
             console.log('✅ [DB Migration] Kolom tax_amount berhasil ditambahkan.');
         }
 
+        // 2.5. Add status and created_by_user_id columns to incomes table (void-sale support)
+        const [columnsIncomeVoid] = await db.query("SHOW COLUMNS FROM incomes LIKE 'created_by_user_id'");
+        if (columnsIncomeVoid.length === 0) {
+            console.log('📦 [DB Migration] Menambahkan kolom status dan created_by_user_id ke tabel incomes...');
+            await db.query(`
+                ALTER TABLE incomes
+                ADD COLUMN status ENUM('Completed', 'Voided') NOT NULL DEFAULT 'Completed',
+                ADD COLUMN created_by_user_id INT DEFAULT NULL
+            `);
+            console.log('✅ [DB Migration] Kolom status dan created_by_user_id berhasil ditambahkan ke incomes.');
+        }
+
         // 3. Update status enum in product_items table
         console.log('📦 [DB Migration] Memperbarui status enum di tabel product_items...');
         await db.query(`

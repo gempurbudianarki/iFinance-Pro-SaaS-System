@@ -5,7 +5,7 @@ const Finance = {
         const executor = connection || db;
         try {
             let branchQueryTotal = ' WHERE company_id = ?';
-            let branchQueryIncome = ' WHERE company_id = ?';
+            let branchQueryIncome = " WHERE company_id = ? AND status = 'Completed'";
             let branchQueryExpense = ' WHERE company_id = ?';
             const paramsTotal = [companyId];
             const paramsIncome = [companyId];
@@ -42,7 +42,7 @@ const Finance = {
 
     getMonthlyChartData: async (companyId, branchId = null, connection = null) => {
         const executor = connection || db;
-        let branchFilter = ' WHERE company_id = ?';
+        let branchFilter = " WHERE company_id = ? AND status = 'Completed'";
         const params = [companyId];
         if (branchId) {
             branchFilter += ' AND branch_id = ?';
