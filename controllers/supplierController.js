@@ -2,6 +2,7 @@ const Supplier = require('../models/supplierModel');
 const Branch = require('../models/branchModel');
 const Finance = require('../models/financeModel');
 const db = require('../config/db');
+const { getEffectiveBranchId, assertBranchOwnership } = require('../utils/scope');
 
 exports.getSuppliersPage = async (req, res) => {
     try {
@@ -12,12 +13,13 @@ exports.getSuppliersPage = async (req, res) => {
         const purchaseOrders = await Supplier.getAllPurchaseOrders(companyId, branchId) || [];
         const products = await Finance.getProductsByBranch(companyId, branchId, true) || [];
         
+        const effectiveBranchId = getEffectiveBranchId(req);
         let branches = [];
-        if (req.session.userRole === 'owner') {
+        if (effectiveBranchId === null) {
             branches = await Branch.getAll(companyId) || [];
         } else {
             const allBranches = await Branch.getAll(companyId) || [];
-            branches = allBranches.filter(b => b.id === req.session.branchId);
+            branches = allBranches.filter(b => b.id === effectiveBranchId);
         }
 
         const [[company]] = await db.query('SELECT plan_tier FROM companies WHERE id = ?', [companyId]);
@@ -76,22 +78,18 @@ exports.processRestock = async (req, res) => {
         await connection.beginTransaction();
 
         const userRole = req.session.userRole;
-        const userBranchId = req.session.branchId;
         const companyId = req.session.companyId;
         const AuditLog = require('../models/auditModel');
-        
+
         let { branch_id, product_id, supplier_id, quantity, cost_price, imeis } = req.body;
-        
-        if (userRole !== 'owner') {
-            branch_id = userBranchId;
+
+        const effectiveBranchId = getEffectiveBranchId(req);
+        if (effectiveBranchId !== null) {
+            branch_id = effectiveBranchId;
         }
 
         // Security check: Verify that branch belongs to this company
-        const [branchCheck] = await connection.query(
-            'SELECT id FROM branches WHERE id = ? AND company_id = ?',
-            [branch_id, companyId]
-        );
-        if (branchCheck.length === 0) {
+        if (!(await assertBranchOwnership(connection, branch_id, companyId))) {
             throw new Error('Akses ditolak: Cabang tidak terdaftar di perusahaan Anda.');
         }
 

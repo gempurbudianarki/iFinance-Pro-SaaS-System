@@ -3,6 +3,7 @@ const Branch = require('../models/branchModel');
 const Finance = require('../models/financeModel');
 const db = require('../config/db');
 const AuditLog = require('../models/auditModel');
+const { getEffectiveBranchId } = require('../utils/scope');
 
 exports.getTransfersPage = async (req, res) => {
     try {
@@ -33,14 +34,13 @@ exports.executeTransfer = async (req, res) => {
     try {
         await connection.beginTransaction();
 
-        const userRole = req.session.userRole;
-        const userBranchId = req.session.branchId;
         const companyId = req.session.companyId;
 
         let { product_id, from_branch_id, to_branch_id, quantity } = req.body;
 
-        if (userRole !== 'owner') {
-            from_branch_id = userBranchId;
+        const effectiveBranchId = getEffectiveBranchId(req);
+        if (effectiveBranchId !== null) {
+            from_branch_id = effectiveBranchId;
         }
 
         if (parseInt(from_branch_id) === parseInt(to_branch_id)) {
@@ -95,21 +95,20 @@ exports.approveTransfer = async (req, res) => {
         await connection.beginTransaction();
 
         const { id } = req.body;
-        const userRole = req.session.userRole;
-        const userBranchId = req.session.branchId;
         const companyId = req.session.companyId;
 
         // 1. Ambil detail transfer
         const [rows] = await connection.query('SELECT * FROM stock_transfers WHERE id = ? AND company_id = ?', [id, companyId]);
         if (rows.length === 0) throw new Error('Transfer tidak ditemukan.');
-        
+
         const transfer = rows[0];
         if (transfer.status !== 'In Transit') {
             throw new Error('Transfer sudah selesai diproses sebelumnya.');
         }
 
         // Keamanan: Hanya manager cabang tujuan atau owner yang boleh menyetujui
-        if (userRole !== 'owner' && parseInt(transfer.to_branch_id) !== parseInt(userBranchId)) {
+        const effectiveBranchId = getEffectiveBranchId(req);
+        if (effectiveBranchId !== null && parseInt(transfer.to_branch_id) !== parseInt(effectiveBranchId)) {
             throw new Error('Akses ditolak: Hanya cabang tujuan yang dapat menyetujui penerimaan barang ini.');
         }
 
