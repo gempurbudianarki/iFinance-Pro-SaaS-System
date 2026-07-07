@@ -53,12 +53,25 @@ exports.getDashboard = async (req, res) => {
         const isolatedDbCount = isolatedDbRows[0].total || 0;
         
         const memoryUsage = process.memoryUsage();
+
+        let dbStatus = 'Online';
+        let dbLatencyMs = null;
+        try {
+            const dbCheckStart = Date.now();
+            await db.query('SELECT 1');
+            dbLatencyMs = Date.now() - dbCheckStart;
+            dbStatus = dbLatencyMs > 500 ? 'Degraded' : 'Online';
+        } catch (dbErr) {
+            dbStatus = 'Offline';
+        }
+
         const diagnostics = {
             nodeVersion: process.version,
             platform: process.platform,
             memoryRss: (memoryUsage.rss / 1024 / 1024).toFixed(2) + ' MB',
             memoryHeap: (memoryUsage.heapUsed / 1024 / 1024).toFixed(2) + ' MB',
-            dbStatus: 'Online',
+            dbStatus,
+            dbLatencyMs,
             isolatedDbs: isolatedDbCount
         };
 
