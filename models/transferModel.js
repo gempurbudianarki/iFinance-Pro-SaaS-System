@@ -124,6 +124,25 @@ const Transfer = {
 
         // 4. Update transfer status
         await executor.query('UPDATE stock_transfers SET status = \'Completed\' WHERE id = ? AND company_id = ?', [transferId, companyId]);
+    },
+
+    reverse: async (companyId, transferId, newStatus, connection = null) => {
+        const executor = connection || db;
+        const [rows] = await executor.query('SELECT * FROM stock_transfers WHERE id = ? AND company_id = ?', [transferId, companyId]);
+        if (rows.length === 0) throw new Error('Transaksi transfer tidak ditemukan.');
+        const transfer = rows[0];
+        if (transfer.status !== 'In Transit') throw new Error('Transaksi transfer ini sudah selesai diproses.');
+
+        // Restore stock at source
+        await executor.query('UPDATE products SET stock = stock + ? WHERE id = ? AND company_id = ?', [transfer.quantity, transfer.product_id, companyId]);
+
+        // Restore IMEI items to Available at source (they were marked 'Transferred' by Transfer.create)
+        await executor.query(
+            "UPDATE product_items SET status = 'Available' WHERE product_id = ? AND status = 'Transferred' LIMIT ?",
+            [transfer.product_id, transfer.quantity]
+        );
+
+        await executor.query('UPDATE stock_transfers SET status = ? WHERE id = ? AND company_id = ?', [newStatus, transferId, companyId]);
     }
 };
 

@@ -139,3 +139,99 @@ exports.approveTransfer = async (req, res) => {
         connection.release();
     }
 };
+
+exports.cancelTransfer = async (req, res) => {
+    const connection = await db.getConnection();
+    try {
+        await connection.beginTransaction();
+
+        const { id } = req.body;
+        const companyId = req.session.companyId;
+
+        const [rows] = await connection.query('SELECT * FROM stock_transfers WHERE id = ? AND company_id = ?', [id, companyId]);
+        if (rows.length === 0) throw new Error('Transfer tidak ditemukan.');
+
+        const transfer = rows[0];
+        if (transfer.status !== 'In Transit') {
+            throw new Error('Transfer sudah selesai diproses sebelumnya.');
+        }
+
+        // Keamanan: Hanya cabang asal atau owner yang boleh membatalkan
+        const effectiveBranchId = getEffectiveBranchId(req);
+        if (effectiveBranchId !== null && parseInt(transfer.from_branch_id) !== parseInt(effectiveBranchId)) {
+            throw new Error('Akses ditolak: Hanya cabang asal yang dapat membatalkan transfer ini.');
+        }
+
+        await Transfer.reverse(companyId, id, 'Cancelled', connection);
+
+        const [prodRows] = await connection.query('SELECT model_name, variant FROM products WHERE id = ? AND company_id = ?', [transfer.product_id, companyId]);
+        const prod = prodRows[0];
+
+        await connection.commit();
+
+        AuditLog.log(
+            req.session.userId,
+            req.session.userName,
+            req.session.userRole,
+            'Transfer Cancelled',
+            `Membatalkan transfer ${transfer.quantity} unit ${prod.model_name} (${prod.variant}) dari Cabang ID ${transfer.from_branch_id} ke Cabang ID ${transfer.to_branch_id}`,
+            req.ip,
+            companyId
+        );
+
+        res.redirect('/finance/transfers');
+    } catch (error) {
+        await connection.rollback();
+        res.status(500).send("Gagal membatalkan transfer stok: " + error.message);
+    } finally {
+        connection.release();
+    }
+};
+
+exports.rejectTransfer = async (req, res) => {
+    const connection = await db.getConnection();
+    try {
+        await connection.beginTransaction();
+
+        const { id } = req.body;
+        const companyId = req.session.companyId;
+
+        const [rows] = await connection.query('SELECT * FROM stock_transfers WHERE id = ? AND company_id = ?', [id, companyId]);
+        if (rows.length === 0) throw new Error('Transfer tidak ditemukan.');
+
+        const transfer = rows[0];
+        if (transfer.status !== 'In Transit') {
+            throw new Error('Transfer sudah selesai diproses sebelumnya.');
+        }
+
+        // Keamanan: Hanya cabang tujuan atau owner yang boleh menolak
+        const effectiveBranchId = getEffectiveBranchId(req);
+        if (effectiveBranchId !== null && parseInt(transfer.to_branch_id) !== parseInt(effectiveBranchId)) {
+            throw new Error('Akses ditolak: Hanya cabang tujuan yang dapat menolak transfer ini.');
+        }
+
+        await Transfer.reverse(companyId, id, 'Rejected', connection);
+
+        const [prodRows] = await connection.query('SELECT model_name, variant FROM products WHERE id = ? AND company_id = ?', [transfer.product_id, companyId]);
+        const prod = prodRows[0];
+
+        await connection.commit();
+
+        AuditLog.log(
+            req.session.userId,
+            req.session.userName,
+            req.session.userRole,
+            'Transfer Rejected',
+            `Menolak transfer ${transfer.quantity} unit ${prod.model_name} (${prod.variant}) dari Cabang ID ${transfer.from_branch_id} ke Cabang ID ${transfer.to_branch_id}`,
+            req.ip,
+            companyId
+        );
+
+        res.redirect('/finance/transfers');
+    } catch (error) {
+        await connection.rollback();
+        res.status(500).send("Gagal menolak transfer stok: " + error.message);
+    } finally {
+        connection.release();
+    }
+};

@@ -112,18 +112,35 @@
                                 <td class="py-3.5 text-center font-black text-sky-600"><%= t.quantity %> Unit</td>
                                 <td class="py-3.5 text-center">
                                     <% if (t.status === 'In Transit') { %>
-                                        <% if (user.role === 'owner' || parseInt(t.to_branch_id) === parseInt(user.branchId)) { %>
-                                            <form action="/finance/transfers/approve" method="POST" class="inline">
-                                                <input type="hidden" name="id" value="<%= t.id %>">
-                                                <button type="submit" class="bg-amber-500 hover:bg-amber-600 text-white font-bold px-2.5 py-1 rounded-lg border border-amber-600 transition text-[9px] cursor-pointer font-outfit uppercase">
-                                                    Terima Barang
-                                                </button>
-                                            </form>
-                                        <% } else { %>
-                                            <span class="inline-block px-2.5 py-0.5 rounded-lg text-[9px] font-bold bg-indigo-500/10 text-indigo-600 border border-indigo-500/20 uppercase tracking-wider font-outfit animate-pulse">
-                                                In Transit
-                                            </span>
-                                        <% } %>
+                                        <div class="flex items-center justify-center gap-1.5 flex-wrap">
+                                            <% if (user.role === 'owner' || parseInt(t.to_branch_id) === parseInt(user.branchId)) { %>
+                                                <form action="/finance/transfers/approve" method="POST" class="inline">
+                                                    <input type="hidden" name="id" value="<%= t.id %>">
+                                                    <button type="submit" class="bg-amber-500 hover:bg-amber-600 text-white font-bold px-2.5 py-1 rounded-lg border border-amber-600 transition text-[9px] cursor-pointer font-outfit uppercase">
+                                                        Terima Barang
+                                                    </button>
+                                                </form>
+                                                <form action="/finance/transfers/<%= t.id %>/reject" method="POST" class="inline" onsubmit="return confirm('Tolak transfer ini? Stok akan dikembalikan ke cabang asal.')">
+                                                    <input type="hidden" name="id" value="<%= t.id %>">
+                                                    <button type="submit" class="bg-rose-500 hover:bg-rose-600 text-white font-bold px-2.5 py-1 rounded-lg border border-rose-600 transition text-[9px] cursor-pointer font-outfit uppercase">
+                                                        Tolak
+                                                    </button>
+                                                </form>
+                                            <% } %>
+                                            <% if (user.role === 'owner' || parseInt(t.from_branch_id) === parseInt(user.branchId)) { %>
+                                                <form action="/finance/transfers/<%= t.id %>/cancel" method="POST" class="inline" onsubmit="return confirm('Batalkan transfer ini? Stok akan dikembalikan ke cabang asal.')">
+                                                    <input type="hidden" name="id" value="<%= t.id %>">
+                                                    <button type="submit" class="bg-slate-500 hover:bg-slate-600 text-white font-bold px-2.5 py-1 rounded-lg border border-slate-600 transition text-[9px] cursor-pointer font-outfit uppercase">
+                                                        Batalkan
+                                                    </button>
+                                                </form>
+                                            <% } %>
+                                            <% if (user.role !== 'owner' && parseInt(t.to_branch_id) !== parseInt(user.branchId) && parseInt(t.from_branch_id) !== parseInt(user.branchId)) { %>
+                                                <span class="inline-block px-2.5 py-0.5 rounded-lg text-[9px] font-bold bg-indigo-500/10 text-indigo-600 border border-indigo-500/20 uppercase tracking-wider font-outfit animate-pulse">
+                                                    In Transit
+                                                </span>
+                                            <% } %>
+                                        </div>
                                     <% } else { %>
                                         <span class="inline-block px-2.5 py-0.5 rounded-lg text-[9px] font-bold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20 uppercase tracking-wider font-outfit">
                                             <%= t.status %>
