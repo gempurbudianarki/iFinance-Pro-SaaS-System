@@ -77,6 +77,27 @@ exports.getDashboard = async (req, res) => {
     }
 };
 
+exports.getAuditLogsPage = async (req, res) => {
+    try {
+        const companyIdFilter = req.query.company_id ? parseInt(req.query.company_id) : null;
+        const page = parseInt(req.query.page) || 1;
+        const pageSize = 50;
+
+        const { rows: logs, total } = await AuditLog.getAll({ companyId: companyIdFilter, page, pageSize });
+        const [companies] = await db.query('SELECT id, name FROM companies ORDER BY name ASC');
+
+        res.render('super-admin/audit-logs', {
+            logs,
+            companies,
+            companyIdFilter,
+            page,
+            totalPages: Math.max(1, Math.ceil(total / pageSize))
+        });
+    } catch (error) {
+        res.status(500).send('Gagal memuat log audit platform: ' + error.message);
+    }
+};
+
 exports.getCompaniesPage = async (req, res) => {
     try {
         // Ambil semua perusahaan

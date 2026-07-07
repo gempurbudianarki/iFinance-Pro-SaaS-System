@@ -51,21 +51,30 @@ const AuditLog = {
         }
     },
 
-    // Retrieve all audit logs ordered by time
-    getAll: async (companyId = null) => {
+    // Retrieve audit logs ordered by time, paginated, optionally scoped to one company
+    getAll: async ({ companyId = null, page = 1, pageSize = 50 } = {}) => {
         let query = `
-            SELECT a.*, c.name as company_name 
+            SELECT a.*, c.name as company_name
             FROM audit_logs a
             LEFT JOIN companies c ON a.company_id = c.id
         `;
+        let countQuery = 'SELECT COUNT(*) as total FROM audit_logs a';
         const params = [];
+        const countParams = [];
         if (companyId !== null) {
             query += ' WHERE a.company_id = ?';
+            countQuery += ' WHERE a.company_id = ?';
             params.push(companyId);
+            countParams.push(companyId);
         }
-        query += ' ORDER BY a.created_at DESC LIMIT 500';
+        const safePage = Math.max(1, parseInt(page) || 1);
+        const offset = (safePage - 1) * pageSize;
+        query += ' ORDER BY a.created_at DESC LIMIT ? OFFSET ?';
+        params.push(pageSize, offset);
+
         const [rows] = await db.query(query, params);
-        return rows;
+        const [countRows] = await db.query(countQuery, countParams);
+        return { rows, total: countRows[0].total };
     }
 };
 

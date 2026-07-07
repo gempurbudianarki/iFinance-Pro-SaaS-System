@@ -6,15 +6,14 @@
 // PENTING — bypass 'super_admin' bersifat TERBATAS, bukan universal:
 // super_admin hanya otomatis lolos untuk permission di namespace
 // 'super_admin.*' (panel platform miliknya sendiri). Untuk permission
-// milik tenant (finance.*, branches.*, users.*, billing.*, dst),
-// super_admin TIDAK didaftarkan di ROLE_PERMISSIONS sehingga otomatis
-// ditolak — persis seperti perilaku sebelum refactor ini, di mana
-// super_admin harus impersonate seorang owner untuk mengakses data
-// tenant. Satu-satunya pengecualian adalah 'audit.view': super_admin
-// memang sudah memiliki akses langsung (tanpa impersonasi) ke halaman
-// audit log sebelum refactor ini (lihat routes/auditRoutes.js lama:
-// hasRole(['owner', 'super_admin'])), jadi permission itu didaftarkan
-// eksplisit di bawah agar perilaku tetap identik.
+// milik tenant (finance.*, branches.*, users.*, billing.*, audit.*,
+// dst), super_admin TIDAK didaftarkan di ROLE_PERMISSIONS sehingga
+// otomatis ditolak — super_admin harus impersonate seorang owner
+// untuk mengakses data tenant. super_admin punya halaman audit-log
+// platform sendiri di /super-admin/audit-logs (permission
+// super_admin.audit, lolos lewat bypass namespace di atas), yang
+// menampilkan log semua tenant dengan filter per perusahaan —
+// terpisah total dari halaman audit tenant di /auth/audit-logs.
 
 const ROLE_PERMISSIONS = {
     owner: [
@@ -43,9 +42,7 @@ const ROLE_PERMISSIONS = {
         'dashboard.view',
         'finance.cashier'
     ],
-    super_admin: [
-        'audit.view'
-    ]
+    super_admin: []
 };
 
 /**

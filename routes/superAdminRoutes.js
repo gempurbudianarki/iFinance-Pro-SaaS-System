@@ -5,6 +5,7 @@ const { isAuthenticated, requirePermission, requireImpersonating } = require('..
 
 // Kunci rute super-admin hanya untuk pengguna dengan role 'super_admin'
 router.get('/super-admin/dashboard', isAuthenticated, requirePermission('super_admin.dashboard'), superAdminController.getDashboard);
+router.get('/super-admin/audit-logs', isAuthenticated, requirePermission('super_admin.audit'), superAdminController.getAuditLogsPage);
 router.get('/super-admin/companies', isAuthenticated, requirePermission('super_admin.companies'), superAdminController.getCompaniesPage);
 router.post('/super-admin/companies/add', isAuthenticated, requirePermission('super_admin.companies'), superAdminController.postAddCompany);
 router.post('/super-admin/companies/extend', isAuthenticated, requirePermission('super_admin.companies'), superAdminController.postExtendCompany);
