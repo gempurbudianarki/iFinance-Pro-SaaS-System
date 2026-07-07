@@ -6,4 +6,5 @@ Thumbs.db
 public/uploads/
 __pycache__/
 *.pyc
-.gemini/
+.gemini/.superpowers/
+.superpowers/
