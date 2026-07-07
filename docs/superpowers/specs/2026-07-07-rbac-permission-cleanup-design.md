@@ -28,25 +28,29 @@ Reorganize authorization into a centralized, permission-based model without chan
 
 ### 1. `config/permissions.js` (new)
 
-Defines `ROLE_PERMISSIONS`, a map of role → list of permission strings in `"resource.action"` form. `super_admin` is not enumerated — it is treated as an implicit superuser that bypasses all permission checks, so new permissions never need to be added to its list.
+Defines `ROLE_PERMISSIONS`, a map of role → list of permission strings in `"resource.action"` form.
+
+**`super_admin`'s bypass is scoped, not universal.** Pre-refactor, `super_admin` did NOT have direct (non-impersonated) access to tenant routes like `/finance`, `/branches`, `/auth/users`, `/finance/billing` — those routes' `hasRole([...])` arrays never included `super_admin`. A blanket "super_admin bypasses every permission check" design would silently grant `super_admin` new direct access to all of these, breaking the "no behavior change" goal. So `hasPermission` bypasses ONLY for permission strings in the `super_admin.*` namespace (super_admin's own platform-management routes); every other permission (tenant-scoped: `finance.*`, `branches.*`, `users.*`, `billing.*`, `suppliers.*`, `transfers.*`) is resolved against `ROLE_PERMISSIONS` exactly like any other role, with NO entry for `super_admin` — meaning `super_admin` is denied those permissions directly, exactly matching current behavior (it must impersonate an owner to reach them, same as today).
+
+**One exception, exactly matching current behavior:** `routes/auditRoutes.js:6` already grants `super_admin` direct (non-impersonated) access via `hasRole(['owner', 'super_admin'])`. To preserve this, `ROLE_PERMISSIONS` gets an explicit `super_admin: ['audit.view']` entry — the only tenant-scoped permission `super_admin` is directly granted, matching the one existing route that already allows it.
 
 Permission matrix (derived 1:1 from current effective behavior — see Appendix for source routes):
 
-| Permission | owner | manager | employee |
-|---|---|---|---|
-| `dashboard.view` | ✅ | ✅ | ✅ |
-| `finance.cashier` | ✅ | ✅ | ✅ |
-| `finance.view` | ✅ | ✅ | ❌ |
-| `finance.manage` | ✅ | ✅ | ❌ |
-| `suppliers.manage` | ✅ | ✅ | ❌ |
-| `transfers.manage` | ✅ | ✅ | ❌ |
-| `branches.view` | ✅ | ✅ | ❌ |
-| `branches.manage` | ✅ | ❌ | ❌ |
-| `users.manage` | ✅ | ❌ | ❌ |
-| `billing.manage` | ✅ | ❌ | ❌ |
-| `audit.view` | ✅ | ❌ | ❌ |
+| Permission | owner | manager | employee | super_admin (direct, non-impersonated) |
+|---|---|---|---|---|
+| `dashboard.view` | ✅ | ✅ | ✅ | ❌ |
+| `finance.cashier` | ✅ | ✅ | ✅ | ❌ |
+| `finance.view` | ✅ | ✅ | ❌ | ❌ |
+| `finance.manage` | ✅ | ✅ | ❌ | ❌ |
+| `suppliers.manage` | ✅ | ✅ | ❌ | ❌ |
+| `transfers.manage` | ✅ | ✅ | ❌ | ❌ |
+| `branches.view` | ✅ | ✅ | ❌ | ❌ |
+| `branches.manage` | ✅ | ❌ | ❌ | ❌ |
+| `users.manage` | ✅ | ❌ | ❌ | ❌ |
+| `billing.manage` | ✅ | ❌ | ❌ | ❌ |
+| `audit.view` | ✅ | ❌ | ❌ | ✅ |
 
-`super_admin.*` permissions (company management, promos, broadcasts, tickets, settings, impersonation) are exclusively super_admin's domain via the implicit bypass — never granted to any other role.
+`super_admin.*` permissions (company management, promos, broadcasts, tickets, settings, impersonation) are exclusively super_admin's domain via the scoped namespace bypass — never granted to any other role. All other tenant-scoped access for `super_admin` only happens through impersonation (at which point `req.session.userRole` becomes the impersonated owner's role, and normal owner permissions apply).
 
 ### 2. `requirePermission(...permissions)` middleware (in `middleware/authMiddleware.js`)
 
