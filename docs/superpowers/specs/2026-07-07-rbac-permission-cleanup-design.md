@@ -71,7 +71,9 @@ Redundant role re-checks in `branchController.js` (`getBranches`, `createBranch`
 
 ## Security fix
 
-`routes/superAdminRoutes.js:30` (`GET /super-admin/impersonate/stop`) gets `requirePermission('super_admin.impersonate')` added at the route level, matching every other super-admin route, in addition to (not instead of) the existing session check inside the controller.
+`routes/superAdminRoutes.js:30` (`GET /super-admin/impersonate/stop`) currently has no route-level guard at all — only an inline `if (req.session.originalSuperAdmin)` check inside the controller. Note this route is deliberately hit while `req.session.userRole` holds the **impersonated owner's role** (not `super_admin` — that's the whole point of impersonation), so it cannot be gated with `requirePermission('super_admin.impersonate')` like other super-admin routes; a role check would lock the real super admin out of ending their own impersonation session.
+
+The correct fix is a small dedicated middleware, `requireImpersonating` (added to `middleware/authMiddleware.js`), that checks `req.session && req.session.originalSuperAdmin` and otherwise redirects to `/auth/logout` — i.e. the exact check already inside the controller, promoted to route level so the guard is visible in the route file like every other route, instead of being buried inside the handler. The controller keeps its own check too (defense in depth).
 
 ## Migration plan
 
@@ -84,7 +86,7 @@ Ordered so the app is never in a broken state between steps:
 5. Replace inline branch-scoping logic with `utils/scope.js` helpers.
 6. Migrate the ~10 EJS views from `user.role === ...` to `can('...')`.
 7. Delete dead code: `isOwner`, `isOwnerOrManager` in `middleware/authMiddleware.js`.
-8. Apply the impersonate/stop security fix.
+8. Apply the impersonate/stop security fix (`requireImpersonating` middleware).
 9. Wire up `AuditLog.log(..., 'Access Denied', ...)` inside `requirePermission`.
 
 ## Verification
