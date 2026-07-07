@@ -1,8 +1,8 @@
 const express = require('express');
 const router = express.Router();
 const auditController = require('../controllers/auditController');
-const { isAuthenticated, hasRole } = require('../middleware/authMiddleware');
+const { isAuthenticated, requirePermission } = require('../middleware/authMiddleware');
 
-router.get('/audit-logs', isAuthenticated, hasRole(['owner', 'super_admin']), auditController.getAuditLogsPage);
+router.get('/audit-logs', isAuthenticated, requirePermission('audit.view'), auditController.getAuditLogsPage);
 
 module.exports = router;
