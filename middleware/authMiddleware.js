@@ -2,6 +2,9 @@
 // authMiddleware.js — iFinance Pro Security Layer
 // ============================================================
 
+const { hasPermission } = require('../config/permissions');
+const AuditLog = require('../models/auditModel');
+
 /**
  * isAuthenticated — Wajib login sebelum mengakses halaman manapun.
  * Jika belum login, redirect ke halaman welcome.
@@ -77,4 +80,52 @@ exports.hasRole = (allowedRoles) => {
             backLabel: 'Kembali ke Dasbor'
         });
     };
+};
+
+/**
+ * requirePermission — Guard berbasis permission, pengganti hasRole([...]).
+ * Menerima satu atau lebih permission string; lolos jika role memiliki
+ * SALAH SATU dari permission yang diminta (atau role adalah super_admin).
+ * Percobaan akses yang ditolak dicatat ke audit log untuk keperluan audit.
+ * @param {...string} permissions
+ */
+exports.requirePermission = (...permissions) => {
+    return (req, res, next) => {
+        const role = req.session && req.session.userRole;
+        if (role && permissions.some(p => hasPermission(role, p))) {
+            return next();
+        }
+
+        AuditLog.log(
+            req.session ? req.session.userId : null,
+            req.session ? req.session.userName : 'Guest',
+            role || 'Guest',
+            'Access Denied',
+            `Percobaan akses ditolak: butuh permission [${permissions.join(', ')}] pada ${req.method} ${req.originalUrl}`,
+            req.ip,
+            req.session ? req.session.companyId : null
+        );
+
+        return res.status(403).render('error', {
+            code: '403',
+            title: 'Akses Ditolak',
+            message: 'Peran akun Anda tidak memiliki wewenang untuk membuka halaman ini.',
+            backUrl: '/',
+            backLabel: 'Kembali ke Dasbor'
+        });
+    };
+};
+
+/**
+ * requireImpersonating — Guard khusus rute penghentian mode impersonasi.
+ * Rute ini sengaja dieksekusi ketika req.session.userRole berisi role
+ * OWNER yang sedang disamar, bukan super_admin — sehingga TIDAK BOLEH
+ * digerbang dengan requirePermission('super_admin.*') seperti rute lain.
+ * Guard ini memeriksa keberadaan sesi impersonasi itu sendiri.
+ */
+exports.requireImpersonating = (req, res, next) => {
+    if (req.session && req.session.originalSuperAdmin) {
+        return next();
+    }
+    return res.redirect('/auth/logout');
 };
