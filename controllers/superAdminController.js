@@ -84,7 +84,8 @@ exports.getDashboard = async (req, res) => {
             saasSettings,
             promoCodes,
             planDistribution,
-            diagnostics
+            diagnostics,
+            query: req.query
         });
     } catch (error) {
         res.status(500).send('Gagal memuat dasbor Super Admin: ' + error.message);
