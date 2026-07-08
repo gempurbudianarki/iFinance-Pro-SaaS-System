@@ -28,11 +28,19 @@
             
             <div class="space-y-4 text-xs">
                 <div>
+                    <label class="block text-slate-500 font-bold mb-1.5 pl-1.5 uppercase tracking-wider text-[10px]">Kategori Produk</label>
+                    <div id="posCategoryTabs" class="flex flex-wrap gap-2 mb-3">
+                        <button type="button" class="pos-category-tab px-3 py-1.5 rounded-full text-xs font-semibold border border-blue-500 bg-blue-500 text-white" data-category="Semua">Semua</button>
+                        <% const uniqueCategories = [...new Set(products.map(p => p.category))]; %>
+                        <% uniqueCategories.forEach(cat => { %>
+                            <button type="button" class="pos-category-tab px-3 py-1.5 rounded-full text-xs font-semibold border border-slate-300 text-slate-600" data-category="<%= cat %>"><%= cat %></button>
+                        <% }) %>
+                    </div>
                     <label class="block text-slate-500 font-bold mb-1.5 pl-1.5 uppercase tracking-wider text-[10px]">Unit iPhone</label>
                     <select id="posProductSelect" onchange="updateImeiOptions()" class="w-full p-3 clay-input cursor-pointer text-xs font-bold text-slate-800">
                         <option value="" disabled selected>Pilih model iPhone...</option>
                         <% products.forEach(prod => { %>
-                            <option value="<%= prod.id %>" data-name="<%= prod.model_name %>" data-variant="<%= prod.variant %>" data-price="<%= prod.selling_price %>" data-stock="<%= prod.stock %>">
+                            <option value="<%= prod.id %>" data-name="<%= prod.model_name %>" data-variant="<%= prod.variant %>" data-price="<%= prod.selling_price %>" data-stock="<%= prod.stock %>" data-category="<%= prod.category %>" data-tracks-imei="<%= prod.tracks_imei ? '1' : '0' %>">
                                 <%= prod.model_name %> - <%= prod.variant %> (Rp <%= parseFloat(prod.selling_price || 0).toLocaleString('id-ID') %>)
                             </option>
                         <% }) %>
@@ -207,27 +215,57 @@
     // POS Cart State
     const cart = [];
 
+    // Filter kategori produk pada dropdown pemilihan lewat tab kategori
+    document.querySelectorAll('.pos-category-tab').forEach(tab => {
+        tab.addEventListener('click', function() {
+            document.querySelectorAll('.pos-category-tab').forEach(t => {
+                t.classList.remove('bg-blue-500', 'text-white', 'border-blue-500');
+                t.classList.add('border-slate-300', 'text-slate-600');
+            });
+            this.classList.add('bg-blue-500', 'text-white', 'border-blue-500');
+            this.classList.remove('border-slate-300', 'text-slate-600');
+
+            const selectedCategory = this.dataset.category;
+            const productSelect = document.getElementById('posProductSelect');
+            Array.from(productSelect.options).forEach(opt => {
+                if (!opt.value) return; // skip placeholder option
+                const matches = selectedCategory === 'Semua' || opt.dataset.category === selectedCategory;
+                opt.hidden = !matches;
+            });
+        });
+    });
+
     // Filter and update IMEI options dropdown based on selected product
     function updateImeiOptions() {
         const productSelect = document.getElementById('posProductSelect');
         const imeiGroup = document.getElementById('imeiGroup');
         const imeiSelect = document.getElementById('posImeiSelect');
-        
+
         const productId = parseInt(productSelect.value);
         if (isNaN(productId)) {
             imeiGroup.classList.add('hidden');
             return;
         }
 
+        const selectedOption = productSelect.options[productSelect.selectedIndex];
+        const productTracksImei = selectedOption && selectedOption.dataset.tracksImei === '1';
+
         // Filter IMEIs belonging to selected product, excluding those already in cart
         const addedImeis = cart.map(item => item.imei).filter(Boolean);
         const filteredImeis = dbImeis.filter(item => item.product_id === productId && !addedImeis.includes(item.imei));
-        
-        if (filteredImeis.length > 0) {
-            imeiSelect.innerHTML = '<option value="" disabled selected>-- Pilih IMEI Unit (Wajib) --</option>';
-            filteredImeis.forEach(item => {
-                imeiSelect.innerHTML += `<option value="${item.imei}">${item.imei}</option>`;
-            });
+
+        if (productTracksImei) {
+            if (filteredImeis.length === 0) {
+                // stok IMEI habis fallback
+                imeiSelect.innerHTML = '<option value="">-- Stok IMEI Habis --</option>';
+                imeiSelect.disabled = true;
+            } else {
+                imeiSelect.disabled = false;
+                imeiSelect.innerHTML = '<option value="" disabled selected>-- Pilih IMEI Unit (Wajib) --</option>';
+                filteredImeis.forEach(item => {
+                    imeiSelect.innerHTML += `<option value="${item.imei}">${item.imei}</option>`;
+                });
+            }
             imeiGroup.classList.remove('hidden');
         } else {
             imeiSelect.innerHTML = '';
@@ -261,9 +299,15 @@
             return;
         }
 
-        // Filter IMEIs belonging to selected product to check if it's serialized
-        const filteredImeis = dbImeis.filter(item => item.product_id === productId);
-        if (filteredImeis.length > 0) {
+        // Cek apakah produk ini melacak IMEI berdasarkan flag tracks_imei
+        const productTracksImei = option && option.dataset.tracksImei === '1';
+        if (productTracksImei) {
+            const addedImeis = cart.map(item => item.imei).filter(Boolean);
+            const filteredImeis = dbImeis.filter(item => item.product_id === productId && !addedImeis.includes(item.imei));
+            if (filteredImeis.length === 0) {
+                alert('Stok IMEI untuk produk ini habis. Tidak bisa menjual tanpa mencatat IMEI.');
+                return;
+            }
             if (!imei) {
                 alert('Peringatan: Untuk produk iPhone, nomor seri IMEI wajib dipilih untuk keperluan garansi ritel.');
                 return;
