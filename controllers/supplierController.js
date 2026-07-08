@@ -99,7 +99,7 @@ exports.processRestock = async (req, res) => {
 
         // Security check: Verify product exists and belongs to the selected branch and company
         const [prodRows] = await connection.query(
-            'SELECT branch_id, model_name, variant, selling_price FROM products WHERE id = ? AND branch_id = ? AND company_id = ?', 
+            'SELECT branch_id, model_name, variant, selling_price, tracks_imei FROM products WHERE id = ? AND branch_id = ? AND company_id = ?',
             [product_id, branch_id, companyId]
         );
         if (prodRows.length === 0) {
@@ -122,14 +122,14 @@ exports.processRestock = async (req, res) => {
             }
         }
 
-        if (isEnterprise) {
-            // 2. Validasi Jumlah IMEI sesuai Qty (Hanya untuk Enterprise / Super Admin)
+        if (isEnterprise && prodRows[0].tracks_imei) {
+            // 2. Validasi Jumlah IMEI sesuai Qty (Hanya untuk Enterprise/Super Admin DAN produk yang melacak IMEI)
             const imeiList = (imeis || '').split(',').map(i => i.trim()).filter(i => i.length > 0);
             if (imeiList.length !== parseInt(quantity)) {
                 throw new Error(`Jumlah IMEI yang diinput (${imeiList.length}) harus sama dengan Qty restok (${quantity}).`);
             }
         } else {
-            // Non-Enterprise: Kosongkan IMEI karena tidak didukung
+            // Non-Enterprise, atau produk yang tidak melacak IMEI: Kosongkan IMEI karena tidak didukung/tidak relevan
             imeis = '';
         }
 
