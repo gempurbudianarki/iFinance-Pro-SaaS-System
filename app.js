@@ -306,6 +306,7 @@ cron.schedule('0 8 * * *', () => {
 
 // ── 5. Import Routes & Controllers ──────────────────────────
 const dashboardRoutes  = require('./routes/dashboardRoutes');
+const guideRoutes      = require('./routes/guideRoutes');
 const branchRoutes     = require('./routes/branchRoutes');
 const financeRoutes    = require('./routes/financeRoutes');
 const authRoutes       = require('./routes/authRoutes');
@@ -343,6 +344,7 @@ app.use('/', billingRoutes);
 
 // App routes (semua dilindungi isAuthenticated di dalamnya)
 app.use('/',          dashboardRoutes);
+app.use('/',          guideRoutes);
 app.use('/branches',  branchRoutes);
 app.use('/finance',   financeRoutes);
 app.use('/finance',   supplierRoutes);
