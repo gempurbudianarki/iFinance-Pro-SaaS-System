@@ -183,8 +183,11 @@ exports.getFinancePage = async (req, res) => {
         const [categoryRows] = await db.query('SELECT DISTINCT category FROM products WHERE company_id = ? ORDER BY category ASC', [companyId]);
         const categoryList = categoryRows.map(r => r.category);
 
+        const [[company]] = await db.query('SELECT plan_tier FROM companies WHERE id = ?', [companyId]);
+        const planTier = company ? company.plan_tier : 'trial';
+
         res.render('finance', {
-            branches, products, expenseLogs, categoryList
+            branches, products, expenseLogs, categoryList, planTier
         });
     } catch (error) {
         res.status(500).send("Gagal memuat halaman finansial: " + error.message);

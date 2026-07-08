@@ -50,7 +50,16 @@
                 </div>
                 <div>
                     <label class="block text-slate-500 font-bold mb-1 pl-1.5 uppercase tracking-wider text-[10px]">Varian & Warna</label>
-                    <input type="text" name="variant" placeholder="Contoh: 512GB Natural Titanium" required class="w-full p-3.5 clay-input text-xs">
+                    <input type="text" name="variant" placeholder="Contoh: 512GB Natural Titanium" class="w-full p-3.5 clay-input text-xs">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1">Kategori</label>
+                    <input type="text" name="category" list="category-list" placeholder="Handphone" value="Handphone" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">
+                    <datalist id="category-list">
+                        <% categoryList.forEach(cat => { %>
+                            <option value="<%= cat %>">
+                        <% }) %>
+                    </datalist>
                 </div>
                 <div class="grid grid-cols-2 gap-4">
                     <div>
@@ -65,6 +74,19 @@
                 <div>
                     <label class="block text-slate-500 font-bold mb-1 pl-1.5 uppercase tracking-wider text-[10px]">Jumlah Unit Pasokan</label>
                     <input type="number" name="stock" min="1" placeholder="5" required class="w-full p-3.5 clay-input text-xs">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1">Stok Minimum</label>
+                    <input type="number" name="min_stock" min="0" value="0" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">
+                </div>
+                <div class="flex items-center gap-2">
+                    <% if (planTier === 'enterprise' || user.role === 'super_admin') { %>
+                        <input type="checkbox" name="tracks_imei" id="tracks_imei_add" class="rounded border-slate-300">
+                        <label for="tracks_imei_add" class="text-xs font-semibold text-slate-500">Lacak per Unit dengan IMEI</label>
+                    <% } else { %>
+                        <input type="checkbox" disabled class="rounded border-slate-300">
+                        <label class="text-xs font-semibold text-slate-400">Lacak per Unit dengan IMEI (Upgrade ke Enterprise)</label>
+                    <% } %>
                 </div>
                 <button type="submit" class="w-full py-3.5 clay-btn clay-blue text-xs uppercase tracking-wider mt-4">Daftarkan ke Gudang</button>
             </form>
@@ -133,6 +155,7 @@
                 <thead>
                     <tr class="border-b-2 border-slate-100 text-slate-400 font-outfit">
                         <th class="pb-3 pl-2">Model iPhone</th>
+                        <th class="pb-3">Kategori</th>
                         <th class="pb-3">Varian & Warna</th>
                         <% if (can('finance.manage')) { %>
                             <th class="pb-3 text-right">Harga Modal</th>
@@ -146,25 +169,29 @@
                 </thead>
                 <tbody class="divide-y divide-slate-100 text-slate-700">
                     <% if (products.length === 0) { %>
-                        <tr><td colspan="6" class="py-6 text-center text-slate-500 italic">Belum ada stok produk terdaftar di gudang cabang ini.</td></tr>
+                        <tr><td colspan="7" class="py-6 text-center text-slate-500 italic">Belum ada stok produk terdaftar di gudang cabang ini.</td></tr>
                     <% } else { %>
                         <% products.forEach(prod => { %>
                             <tr class="hover:bg-slate-50/50 transition">
                                 <td class="py-3.5 pl-2 font-bold text-slate-800 font-outfit"><%= prod.model_name %></td>
+                                <td class="py-3.5 text-slate-500 font-medium"><%= prod.category %></td>
                                 <td class="py-3.5 text-slate-500 font-medium"><%= prod.variant %></td>
                                 <% if (can('finance.manage')) { %>
                                     <td class="py-3.5 text-right font-semibold text-slate-600">Rp <%= parseFloat(prod.cost_price || 0).toLocaleString('id-ID') %></td>
                                 <% } %>
                                 <td class="py-3.5 text-right text-emerald-600 font-bold">Rp <%= parseFloat(prod.selling_price || 0).toLocaleString('id-ID') %></td>
                                 <td class="py-3.5 text-center">
-                                    <span class="inline-block px-2.5 py-0.5 rounded-lg text-[9px] font-bold tracking-wider <%= prod.stock <= 2 ? 'bg-red-500/10 text-red-600 border border-red-500/20' : 'bg-blue-500/10 text-blue-600 border border-blue-500/20' %>">
+                                    <span class="inline-block px-2.5 py-0.5 rounded-lg text-[9px] font-bold tracking-wider <%= (prod.min_stock > 0 && prod.stock <= prod.min_stock) ? 'bg-red-500/10 text-red-600 border border-red-500/20' : 'bg-blue-500/10 text-blue-600 border border-blue-500/20' %>">
                                         <%= prod.stock %> Unit
                                     </span>
+                                    <% if (prod.min_stock > 0 && prod.stock <= prod.min_stock) { %>
+                                        <span class="block mt-1 inline-block px-2 py-0.5 rounded-lg text-[8px] font-bold tracking-wider bg-red-600 text-white">Stok Menipis</span>
+                                    <% } %>
                                 </td>
                                 <% if (can('finance.manage')) { %>
                                     <td class="py-3.5 text-center">
                                         <div class="inline-flex gap-1.5">
-                                            <button data-id="<%= prod.id %>" data-model="<%= prod.model_name %>" data-variant="<%= prod.variant %>" data-cost="<%= prod.cost_price %>" data-sell="<%= prod.selling_price %>" data-stock="<%= prod.stock %>" onclick="openProductModal(this)" class="bg-blue-500/10 text-blue-600 hover:bg-blue-500 hover:text-white px-2.5 py-1 rounded-lg border border-blue-500/20 transition text-[10px] font-bold cursor-pointer">Ubah</button>
+                                            <button data-id="<%= prod.id %>" data-model="<%= prod.model_name %>" data-variant="<%= prod.variant %>" data-cost="<%= prod.cost_price %>" data-sell="<%= prod.selling_price %>" data-stock="<%= prod.stock %>" data-category="<%= prod.category %>" data-tracks-imei="<%= prod.tracks_imei ? '1' : '0' %>" data-min-stock="<%= prod.min_stock %>" onclick="openProductModal(this)" class="bg-blue-500/10 text-blue-600 hover:bg-blue-500 hover:text-white px-2.5 py-1 rounded-lg border border-blue-500/20 transition text-[10px] font-bold cursor-pointer">Ubah</button>
                                             <a href="/finance/product/delete/<%= prod.id %>" onclick="return confirm('Apakah Anda yakin ingin menghapus produk iPhone ini dari sistem gudang?')" class="bg-red-500/10 text-red-600 hover:bg-red-500 hover:text-white px-2.5 py-1 rounded-lg border border-red-500/20 transition text-[10px] font-bold cursor-pointer">Hapus</a>
                                         </div>
                                     </td>
@@ -232,7 +259,11 @@
             </div>
             <div>
                 <label class="block text-slate-500 font-bold mb-1 pl-1.5 uppercase tracking-wider text-[10px]">Varian & Warna</label>
-                <input type="text" name="variant" id="editProductVariant" required class="w-full p-3 clay-input">
+                <input type="text" name="variant" id="editProductVariant" class="w-full p-3 clay-input">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-500 mb-1">Kategori</label>
+                <input type="text" name="category" id="editProductCategory" list="category-list" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">
             </div>
             <div class="grid grid-cols-2 gap-4">
                 <div>
@@ -247,6 +278,19 @@
             <div>
                 <label class="block text-slate-500 font-bold mb-1 pl-1.5 uppercase tracking-wider text-[10px]">Sisa Stok</label>
                 <input type="number" name="stock" id="editProductStock" required class="w-full p-3 clay-input">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-500 mb-1">Stok Minimum</label>
+                <input type="number" name="min_stock" id="editProductMinStock" min="0" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">
+            </div>
+            <div class="flex items-center gap-2">
+                <% if (planTier === 'enterprise' || user.role === 'super_admin') { %>
+                    <input type="checkbox" name="tracks_imei" id="editProductTracksImei" class="rounded border-slate-300">
+                    <label for="editProductTracksImei" class="text-xs font-semibold text-slate-500">Lacak per Unit dengan IMEI</label>
+                <% } else { %>
+                    <input type="checkbox" disabled class="rounded border-slate-300">
+                    <label class="text-xs font-semibold text-slate-400">Lacak per Unit dengan IMEI (Upgrade ke Enterprise)</label>
+                <% } %>
             </div>
             <div class="flex justify-end space-x-2 pt-2">
                 <button type="button" onclick="closeProductModal()" class="bg-slate-100 border border-slate-200 text-slate-600 font-bold px-4 py-2.5 rounded-xl cursor-pointer">Batal</button>
@@ -295,13 +339,22 @@
         const cost = btn.getAttribute('data-cost');
         const sell = btn.getAttribute('data-sell');
         const stock = btn.getAttribute('data-stock');
-        
+        const category = btn.getAttribute('data-category');
+        const minStock = btn.getAttribute('data-min-stock');
+        const tracksImei = btn.getAttribute('data-tracks-imei');
+
         document.getElementById('editProductId').value = id;
         document.getElementById('editProductModel').value = model;
         document.getElementById('editProductVariant').value = variant;
         document.getElementById('editProductCost').value = cost;
         document.getElementById('editProductSelling').value = sell;
         document.getElementById('editProductStock').value = stock;
+        document.getElementById('editProductCategory').value = category;
+        document.getElementById('editProductMinStock').value = minStock;
+        const editTracksImeiEl = document.getElementById('editProductTracksImei');
+        if (editTracksImeiEl) {
+            editTracksImeiEl.checked = tracksImei === '1';
+        }
         document.getElementById('productModal').classList.remove('hidden');
     }
     function closeProductModal() {
