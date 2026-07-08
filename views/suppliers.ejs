@@ -103,8 +103,8 @@
                         <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5 pl-1">Pilih Unit iPhone</label>
                         <select name="product_id" required class="w-full p-3 clay-input text-xs font-medium text-slate-700 cursor-pointer">
                             <% products.forEach(prod => { %>
-                                <option value="<%= prod.id %>">
-                                    <%= prod.model_name %> -- <%= prod.variant %> · Cabang: <%= prod.branch_name || 'Aktif' %>
+                                <option value="<%= prod.id %>" data-tracks-imei="<%= prod.tracks_imei ? '1' : '0' %>">
+                                    <%= prod.model_name %> -- <%= prod.variant || '-' %> · Cabang: <%= prod.branch_name || 'Aktif' %>
                                 </option>
                             <% }) %>
                         </select>
@@ -272,12 +272,43 @@
         // Pemisahan koma dan filter kosong
         const imeiList = imeisVal.split(',').map(i => i.trim()).filter(i => i.length > 0);
         
+        const productSelect = form.product_id;
+        const selectedOption = productSelect ? productSelect.options[productSelect.selectedIndex] : null;
+        const productTracksImei = selectedOption && selectedOption.dataset.tracksImei === '1';
+        if (!productTracksImei) {
+            return true;
+        }
+
         if (imeiList.length !== qty) {
             alert(`Gagal memproses PO: Jumlah IMEI yang diinput (${imeiList.length}) harus tepat sama dengan Jumlah Qty (${qty}).\nHarap periksa kembali.`);
             return false;
         }
         return true;
     }
+
+    <% if (planTier === 'enterprise') { %>
+    (function() {
+        const productSelect = document.querySelector('select[name="product_id"]');
+        const imeisTextarea = document.getElementById('restockImeis');
+        if (!productSelect || !imeisTextarea) return;
+
+        function toggleImeiRequirement() {
+            const selectedOption = productSelect.options[productSelect.selectedIndex];
+            const productTracksImei = selectedOption && selectedOption.dataset.tracksImei === '1';
+            const wrapper = imeisTextarea.closest('div');
+            if (productTracksImei) {
+                if (wrapper) wrapper.classList.remove('hidden');
+                imeisTextarea.required = true;
+            } else {
+                if (wrapper) wrapper.classList.add('hidden');
+                imeisTextarea.required = false;
+            }
+        }
+
+        productSelect.addEventListener('change', toggleImeiRequirement);
+        toggleImeiRequirement();
+    })();
+    <% } %>
 
     function openEditModal(btn) {
         const id = btn.getAttribute('data-id');
