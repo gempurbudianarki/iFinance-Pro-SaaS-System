@@ -263,6 +263,7 @@ app.use((req, res, next) => {
 
 // ── 4.5. Global Locals (user tersedia di semua view EJS) ─────
 const { hasPermission } = require('./config/permissions');
+const { GUIDE_SECTIONS } = require('./config/guideContent');
 
 app.use(async (req, res, next) => {
     res.locals.activeBroadcast = null;
@@ -276,6 +277,9 @@ app.use(async (req, res, next) => {
             isImpersonating: req.session.isImpersonating || false
         };
         res.locals.can = (permission) => hasPermission(req.session.userRole, permission);
+        res.locals.roleMenuItems = GUIDE_SECTIONS[req.session.userRole]
+            ? GUIDE_SECTIONS[req.session.userRole].menuItems
+            : [];
         try {
             const [broadcastRows] = await db.query(
                 "SELECT * FROM system_broadcasts WHERE is_active = 1 ORDER BY created_at DESC LIMIT 1"
@@ -289,6 +293,7 @@ app.use(async (req, res, next) => {
     } else {
         res.locals.user = undefined;
         res.locals.can = () => false;
+        res.locals.roleMenuItems = [];
     }
     next();
 });
