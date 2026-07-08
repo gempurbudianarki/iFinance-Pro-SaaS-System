@@ -75,16 +75,16 @@ const Finance = {
         return rows;
     },
 
-    addProduct: async (companyId, branchId, modelName, variant, costPrice, sellingPrice, stock, connection = null) => {
+    addProduct: async (companyId, branchId, modelName, variant, costPrice, sellingPrice, stock, category, tracksImei, minStock, connection = null) => {
         const executor = connection || db;
         const [result] = await executor.query(
-            'INSERT INTO products (company_id, branch_id, model_name, variant, cost_price, selling_price, stock) VALUES (?, ?, ?, ?, ?, ?, ?)',
-            [companyId, branchId, modelName, variant, costPrice, sellingPrice, stock]
+            'INSERT INTO products (company_id, branch_id, model_name, variant, cost_price, selling_price, stock, category, tracks_imei, min_stock) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            [companyId, branchId, modelName, variant, costPrice, sellingPrice, stock, category, tracksImei ? 1 : 0, minStock]
         );
         const totalCostValue = parseFloat(costPrice) * parseInt(stock);
         await executor.query(
             'INSERT INTO capitals (company_id, branch_id, amount, description) VALUES (?, ?, ?, ?)',
-            [companyId, branchId, totalCostValue, `Kapitalisasi modal awal otomatis untuk stok barang: ${modelName} ${variant} (${stock} unit)`]
+            [companyId, branchId, totalCostValue, `Kapitalisasi modal awal otomatis untuk stok barang: ${modelName} ${variant || ''} (${stock} unit)`]
         );
         return result.insertId;
     },
@@ -230,11 +230,11 @@ const Finance = {
         return rows;
     },
 
-    updateProduct: async (companyId, id, model_name, variant, cost_price, selling_price, stock, connection = null) => {
+    updateProduct: async (companyId, id, model_name, variant, cost_price, selling_price, stock, category, tracks_imei, min_stock, connection = null) => {
         const executor = connection || db;
         return await executor.query(
-            'UPDATE products SET model_name = ?, variant = ?, cost_price = ?, selling_price = ?, stock = ? WHERE id = ? AND company_id = ?',
-            [model_name, variant, cost_price, selling_price, stock, id, companyId]
+            'UPDATE products SET model_name = ?, variant = ?, cost_price = ?, selling_price = ?, stock = ?, category = ?, tracks_imei = ?, min_stock = ? WHERE id = ? AND company_id = ?',
+            [model_name, variant, cost_price, selling_price, stock, category, tracks_imei ? 1 : 0, min_stock, id, companyId]
         );
     },
 
