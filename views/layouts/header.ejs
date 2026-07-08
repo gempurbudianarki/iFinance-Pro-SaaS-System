@@ -10,6 +10,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/css/tailwind.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/driver.js@1.3.1/dist/driver.css">
+    <script src="https://cdn.jsdelivr.net/npm/driver.js@1.3.1/dist/driver.js.iife.js"></script>
     <link rel="stylesheet" href="/css/style.css">
 </head>
 <body class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col lg:flex-row overflow-x-hidden">
@@ -55,7 +57,7 @@
                         <span class="w-1.5 h-1.5 rounded-full bg-indigo-500 shrink-0"></span>
                         <span class="text-[8.5px] font-black text-slate-400 uppercase tracking-widest font-outfit">Overview</span>
                     </div>
-                    <a href="/super-admin/dashboard" data-path="/super-admin/dashboard" class="nav-link cursor-pointer flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-slate-600 hover:text-indigo-700 hover:bg-indigo-50/70 font-semibold text-xs transition-all duration-200">
+                    <a href="/super-admin/dashboard" data-path="/super-admin/dashboard" data-tour="super_admin_dashboard" class="nav-link cursor-pointer flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-slate-600 hover:text-indigo-700 hover:bg-indigo-50/70 font-semibold text-xs transition-all duration-200">
                         <span class="w-8 h-8 rounded-xl bg-indigo-50 flex items-center justify-center text-indigo-600 shrink-0 border border-indigo-100/50">
                             <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" /></svg>
                         </span>
@@ -67,7 +69,7 @@
                         <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0"></span>
                         <span class="text-[8.5px] font-black text-slate-400 uppercase tracking-widest font-outfit">Manajemen Klien</span>
                     </div>
-                    <a href="/super-admin/companies" data-path="/super-admin/companies" class="nav-link cursor-pointer flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-slate-600 hover:text-emerald-700 hover:bg-emerald-50/70 font-semibold text-xs transition-all duration-200">
+                    <a href="/super-admin/companies" data-path="/super-admin/companies" data-tour="super_admin_companies" class="nav-link cursor-pointer flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-slate-600 hover:text-emerald-700 hover:bg-emerald-50/70 font-semibold text-xs transition-all duration-200">
                         <span class="w-8 h-8 rounded-xl bg-emerald-50 flex items-center justify-center text-emerald-600 shrink-0 border border-emerald-100/50">
                             <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" /></svg>
                         </span>
@@ -81,7 +83,7 @@
                         <span class="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0"></span>
                         <span class="text-[8.5px] font-black text-slate-400 uppercase tracking-widest font-outfit">Siaran & Promosi</span>
                     </div>
-                    <a href="/super-admin/broadcasts" data-path="/super-admin/broadcasts" class="nav-link cursor-pointer flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-slate-600 hover:text-amber-700 hover:bg-amber-50/70 font-semibold text-xs transition-all duration-200">
+                    <a href="/super-admin/broadcasts" data-path="/super-admin/broadcasts" data-tour="super_admin_broadcasts" class="nav-link cursor-pointer flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-slate-600 hover:text-amber-700 hover:bg-amber-50/70 font-semibold text-xs transition-all duration-200">
                         <span class="w-8 h-8 rounded-xl bg-amber-50 flex items-center justify-center text-amber-600 shrink-0 border border-amber-100/50">
                             <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z" /></svg>
                         </span>
@@ -93,13 +95,13 @@
                         <span class="w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0"></span>
                         <span class="text-[8.5px] font-black text-slate-400 uppercase tracking-widest font-outfit">Dukungan & Audit</span>
                     </div>
-                    <a href="/super-admin/tickets" data-path="/super-admin/tickets" class="nav-link cursor-pointer flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-slate-600 hover:text-rose-700 hover:bg-rose-50/70 font-semibold text-xs transition-all duration-200">
+                    <a href="/super-admin/tickets" data-path="/super-admin/tickets" data-tour="super_admin_tickets" class="nav-link cursor-pointer flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-slate-600 hover:text-rose-700 hover:bg-rose-50/70 font-semibold text-xs transition-all duration-200">
                         <span class="w-8 h-8 rounded-xl bg-rose-50 flex items-center justify-center text-rose-600 shrink-0 border border-rose-100/50">
                             <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" /></svg>
                         </span>
                         <span>Tiket Dukungan</span>
                     </a>
-                    <a href="/auth/audit-logs" data-path="/auth/audit-logs" class="nav-link cursor-pointer flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-slate-600 hover:text-rose-700 hover:bg-rose-50/70 font-semibold text-xs transition-all duration-200">
+                    <a href="/super-admin/audit-logs" data-path="/super-admin/audit-logs" data-tour="super_admin_audit" class="nav-link cursor-pointer flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-slate-600 hover:text-rose-700 hover:bg-rose-50/70 font-semibold text-xs transition-all duration-200">
                         <span class="w-8 h-8 rounded-xl bg-rose-50 flex items-center justify-center text-rose-600 shrink-0 border border-rose-100/50">
                             <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
                         </span>
@@ -113,19 +115,19 @@
                         <span class="w-1.5 h-1.5 rounded-full bg-sky-500 shrink-0"></span>
                         <span class="text-[8.5px] font-black text-slate-400 uppercase tracking-widest font-outfit">Platform Utama</span>
                     </div>
-                    <a href="/" data-path="/" class="nav-link cursor-pointer flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-slate-600 hover:text-sky-700 hover:bg-sky-50/70 font-semibold text-xs transition-all duration-200">
+                    <a href="/" data-path="/" data-tour="dashboard" class="nav-link cursor-pointer flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-slate-600 hover:text-sky-700 hover:bg-sky-50/70 font-semibold text-xs transition-all duration-200">
                         <span class="w-8 h-8 rounded-xl bg-sky-50 flex items-center justify-center text-sky-600 shrink-0 border border-sky-100/50">
                             <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" /></svg>
                         </span>
                         <span>Dasbor Analitik</span>
                     </a>
-                    <a href="/finance/cashier" data-path="/finance/cashier" class="nav-link cursor-pointer flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-slate-600 hover:text-sky-700 hover:bg-sky-50/70 font-semibold text-xs transition-all duration-200">
+                    <a href="/finance/cashier" data-path="/finance/cashier" data-tour="cashier" class="nav-link cursor-pointer flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-slate-600 hover:text-sky-700 hover:bg-sky-50/70 font-semibold text-xs transition-all duration-200">
                         <span class="w-8 h-8 rounded-xl bg-sky-50 flex items-center justify-center text-sky-600 shrink-0 border border-sky-100/50">
                             <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" /></svg>
                         </span>
                         <span>Kasir POS</span>
                     </a>
-                    <a href="/branches" data-path="/branches" class="nav-link cursor-pointer flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-slate-600 hover:text-sky-700 hover:bg-sky-50/70 font-semibold text-xs transition-all duration-200">
+                    <a href="/branches" data-path="/branches" data-tour="branches" class="nav-link cursor-pointer flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-slate-600 hover:text-sky-700 hover:bg-sky-50/70 font-semibold text-xs transition-all duration-200">
                         <span class="w-8 h-8 rounded-xl bg-sky-50 flex items-center justify-center text-sky-600 shrink-0 border border-sky-100/50">
                             <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" /></svg>
                         </span>
@@ -137,25 +139,25 @@
                         <span class="w-1.5 h-1.5 rounded-full bg-violet-500 shrink-0"></span>
                         <span class="text-[8.5px] font-black text-slate-400 uppercase tracking-widest font-outfit">Inventaris & Gudang</span>
                     </div>
-                    <a href="/finance" data-path="/finance" class="nav-link cursor-pointer flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-slate-600 hover:text-violet-700 hover:bg-violet-50/70 font-semibold text-xs transition-all duration-200">
+                    <a href="/finance" data-path="/finance" data-tour="finance" class="nav-link cursor-pointer flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-slate-600 hover:text-violet-700 hover:bg-violet-50/70 font-semibold text-xs transition-all duration-200">
                         <span class="w-8 h-8 rounded-xl bg-violet-50 flex items-center justify-center text-violet-600 shrink-0 border border-violet-100/50">
                             <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m-8-4V17l8 4m0-13V7l8-4m-8 4L4 7m8 4v10M4 7v10l8 4" /></svg>
                         </span>
                         <span>Gudang & Produk</span>
                     </a>
-                    <a href="/finance/suppliers" data-path="/finance/suppliers" class="nav-link cursor-pointer flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-slate-600 hover:text-violet-700 hover:bg-violet-50/70 font-semibold text-xs transition-all duration-200">
+                    <a href="/finance/suppliers" data-path="/finance/suppliers" data-tour="suppliers" class="nav-link cursor-pointer flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-slate-600 hover:text-violet-700 hover:bg-violet-50/70 font-semibold text-xs transition-all duration-200">
                         <span class="w-8 h-8 rounded-xl bg-violet-50 flex items-center justify-center text-violet-600 shrink-0 border border-violet-100/50">
                             <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857" /></svg>
                         </span>
                         <span>Supplier & Restok</span>
                     </a>
-                    <a href="/finance/transfers" data-path="/finance/transfers" class="nav-link cursor-pointer flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-slate-600 hover:text-violet-700 hover:bg-violet-50/70 font-semibold text-xs transition-all duration-200">
+                    <a href="/finance/transfers" data-path="/finance/transfers" data-tour="transfers" class="nav-link cursor-pointer flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-slate-600 hover:text-violet-700 hover:bg-violet-50/70 font-semibold text-xs transition-all duration-200">
                         <span class="w-8 h-8 rounded-xl bg-violet-50 flex items-center justify-center text-violet-600 shrink-0 border border-violet-100/50">
                             <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" /></svg>
                         </span>
                         <span>Transfer Stok</span>
                     </a>
-                    <a href="/finance/returns" data-path="/finance/returns" class="nav-link cursor-pointer flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-slate-600 hover:text-violet-700 hover:bg-violet-50/70 font-semibold text-xs transition-all duration-200">
+                    <a href="/finance/returns" data-path="/finance/returns" data-tour="returns" class="nav-link cursor-pointer flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-slate-600 hover:text-violet-700 hover:bg-violet-50/70 font-semibold text-xs transition-all duration-200">
                         <span class="w-8 h-8 rounded-xl bg-violet-50 flex items-center justify-center text-violet-600 shrink-0 border border-violet-100/50">
                             <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6" /></svg>
                         </span>
@@ -167,13 +169,13 @@
                         <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0"></span>
                         <span class="text-[8.5px] font-black text-slate-400 uppercase tracking-widest font-outfit">Keuangan & SDM</span>
                     </div>
-                    <a href="/finance/employees" data-path="/finance/employees" class="nav-link cursor-pointer flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-slate-600 hover:text-emerald-700 hover:bg-emerald-50/70 font-semibold text-xs transition-all duration-200">
+                    <a href="/finance/employees" data-path="/finance/employees" data-tour="employees" class="nav-link cursor-pointer flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-slate-600 hover:text-emerald-700 hover:bg-emerald-50/70 font-semibold text-xs transition-all duration-200">
                         <span class="w-8 h-8 rounded-xl bg-emerald-50 flex items-center justify-center text-emerald-600 shrink-0 border border-emerald-100/50">
                             <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" /></svg>
                         </span>
                         <span>Payroll & Staf</span>
                     </a>
-                    <a href="/finance/logs" data-path="/finance/logs" class="nav-link cursor-pointer flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-slate-600 hover:text-emerald-700 hover:bg-emerald-50/70 font-semibold text-xs transition-all duration-200">
+                    <a href="/finance/logs" data-path="/finance/logs" data-tour="logs" class="nav-link cursor-pointer flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-slate-600 hover:text-emerald-700 hover:bg-emerald-50/70 font-semibold text-xs transition-all duration-200">
                         <span class="w-8 h-8 rounded-xl bg-emerald-50 flex items-center justify-center text-emerald-600 shrink-0 border border-emerald-100/50">
                             <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" /></svg>
                         </span>
@@ -186,13 +188,13 @@
                         <span class="w-1.5 h-1.5 rounded-full bg-orange-500 shrink-0"></span>
                         <span class="text-[8.5px] font-black text-slate-400 uppercase tracking-widest font-outfit">Akun & Sistem</span>
                     </div>
-                    <a href="/auth/users" data-path="/auth/users" class="nav-link cursor-pointer flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-slate-600 hover:text-orange-700 hover:bg-orange-50/70 font-semibold text-xs transition-all duration-200">
+                    <a href="/auth/users" data-path="/auth/users" data-tour="users" class="nav-link cursor-pointer flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-slate-600 hover:text-orange-700 hover:bg-orange-50/70 font-semibold text-xs transition-all duration-200">
                         <span class="w-8 h-8 rounded-xl bg-orange-50 flex items-center justify-center text-orange-600 shrink-0 border border-orange-100/50">
                             <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" /></svg>
                         </span>
                         <span>Manajemen Akun</span>
                     </a>
-                    <a href="/finance/billing" data-path="/finance/billing" class="nav-link cursor-pointer flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-slate-600 hover:text-orange-700 hover:bg-orange-50/70 font-semibold text-xs transition-all duration-200">
+                    <a href="/finance/billing" data-path="/finance/billing" data-tour="billing" class="nav-link cursor-pointer flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-slate-600 hover:text-orange-700 hover:bg-orange-50/70 font-semibold text-xs transition-all duration-200">
                         <span class="w-8 h-8 rounded-xl bg-orange-50 flex items-center justify-center text-orange-600 shrink-0 border border-orange-100/50">
                             <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                         </span>
@@ -204,14 +206,14 @@
                             </span>
                         <% } %>
                     </a>
-                    <a href="/auth/audit-logs" data-path="/auth/audit-logs" class="nav-link cursor-pointer flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-slate-600 hover:text-orange-700 hover:bg-orange-50/70 font-semibold text-xs transition-all duration-200">
+                    <a href="/auth/audit-logs" data-path="/auth/audit-logs" data-tour="audit" class="nav-link cursor-pointer flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-slate-600 hover:text-orange-700 hover:bg-orange-50/70 font-semibold text-xs transition-all duration-200">
                         <span class="w-8 h-8 rounded-xl bg-orange-50 flex items-center justify-center text-orange-600 shrink-0 border border-orange-100/50">
                             <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
                         </span>
                         <span>Audit Logs</span>
                     </a>
                     <% } %>
-                    <a href="/finance/support" data-path="/finance/support" class="nav-link cursor-pointer flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-slate-600 hover:text-orange-700 hover:bg-orange-50/70 font-semibold text-xs transition-all duration-200">
+                    <a href="/finance/support" data-path="/finance/support" data-tour="support" class="nav-link cursor-pointer flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-slate-600 hover:text-orange-700 hover:bg-orange-50/70 font-semibold text-xs transition-all duration-200">
                         <span class="w-8 h-8 rounded-xl bg-orange-50 flex items-center justify-center text-orange-600 shrink-0 border border-orange-100/50">
                             <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636m3.536 9.192l-3.536 3.536M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-5 0a4 4 0 11-8 0 4 4 0 018 0z" /></svg>
                         </span>
@@ -220,7 +222,7 @@
                 <% } else { %>
                     <!-- CASHIER / EMP MENU -->
                     <div class="text-[9px] font-black text-slate-400/80 uppercase tracking-widest px-3.5 pt-3 pb-1 font-outfit">Transaksi Kasir</div>
-                    <a href="/finance/cashier" data-path="/finance/cashier" class="nav-link flex items-center gap-3 px-3.5 py-2 rounded-xl text-slate-550 hover:text-slate-800 hover:bg-white/60 font-semibold text-xs">
+                    <a href="/finance/cashier" data-path="/finance/cashier" data-tour="cashier" class="nav-link flex items-center gap-3 px-3.5 py-2 rounded-xl text-slate-550 hover:text-slate-800 hover:bg-white/60 font-semibold text-xs">
                         <svg xmlns="http://www.w3.org/2000/svg" class="w-4.5 h-4.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" /></svg>
                         <span>Kasir POS</span>
                     </a>
