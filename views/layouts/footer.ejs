@@ -533,6 +533,44 @@
         </script>
     <% } %>
 
+    <!-- Onboarding tour: auto-trigger once per user (cookie-gated), skipped during impersonation -->
+    <% if (typeof user !== 'undefined' && user) { %>
+    <script src="/js/guide-tour.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            var isImpersonating = <%- JSON.stringify(!!user.isImpersonating) %>;
+            if (isImpersonating) return;
+
+            var userId = <%- JSON.stringify(user.id) %>;
+            var userRole = <%- JSON.stringify(user.role) %>;
+            var menuItems = <%- JSON.stringify(typeof roleMenuItems !== 'undefined' ? roleMenuItems : []) %>;
+            var cookieName = 'guide_tour_seen_' + userId;
+            var alreadySeen = document.cookie.split('; ').some(function (c) {
+                return c.indexOf(cookieName + '=') === 0;
+            });
+            if (alreadySeen) return;
+
+            function markSeen() {
+                document.cookie = cookieName + '=1; max-age=31536000; path=/';
+            }
+
+            function beginTour() {
+                var driverObj = startGuideTour(userRole, menuItems);
+                if (driverObj && typeof driverObj.setConfig === 'function') {
+                    driverObj.setConfig({ onDestroyed: markSeen });
+                }
+            }
+
+            var welcomeCloseBtn = document.getElementById('welcomeCloseBtn');
+            if (welcomeCloseBtn) {
+                welcomeCloseBtn.addEventListener('click', beginTour);
+            } else {
+                beginTour();
+            }
+        });
+    </script>
+    <% } %>
+
     <!-- Toggle sidebar script on mobile devices -->
     <script>
         document.addEventListener("DOMContentLoaded", function() {
