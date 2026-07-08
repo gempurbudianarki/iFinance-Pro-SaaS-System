@@ -256,6 +256,40 @@ app.use((req, res, next) => {
             NOT NULL DEFAULT 'Available'
         `);
         console.log('✅ [DB Migration] Status enum di tabel product_items berhasil diperbarui.');
+
+        // 4. Add category column to products table
+        const [columnsProductCategory] = await db.query("SHOW COLUMNS FROM products LIKE 'category'");
+        if (columnsProductCategory.length === 0) {
+            console.log('📦 [DB Migration] Menambahkan kolom category ke tabel products...');
+            await db.query("ALTER TABLE products ADD COLUMN category VARCHAR(100) NOT NULL DEFAULT 'Handphone'");
+            console.log('✅ [DB Migration] Kolom category berhasil ditambahkan ke products.');
+        }
+
+        // 5. Add tracks_imei column to products table (with backfill for existing IMEI-tracked products)
+        const [columnsProductTracksImei] = await db.query("SHOW COLUMNS FROM products LIKE 'tracks_imei'");
+        if (columnsProductTracksImei.length === 0) {
+            console.log('📦 [DB Migration] Menambahkan kolom tracks_imei ke tabel products...');
+            await db.query("ALTER TABLE products ADD COLUMN tracks_imei TINYINT(1) NOT NULL DEFAULT 0");
+            await db.query(`
+                UPDATE products
+                SET tracks_imei = 1
+                WHERE id IN (SELECT DISTINCT product_id FROM product_items)
+            `);
+            console.log('✅ [DB Migration] Kolom tracks_imei berhasil ditambahkan dan di-backfill ke products.');
+        }
+
+        // 6. Add min_stock column to products table
+        const [columnsProductMinStock] = await db.query("SHOW COLUMNS FROM products LIKE 'min_stock'");
+        if (columnsProductMinStock.length === 0) {
+            console.log('📦 [DB Migration] Menambahkan kolom min_stock ke tabel products...');
+            await db.query("ALTER TABLE products ADD COLUMN min_stock INT NOT NULL DEFAULT 0");
+            console.log('✅ [DB Migration] Kolom min_stock berhasil ditambahkan ke products.');
+        }
+
+        // 7. Make variant column nullable in products table (non-Handphone products may lack a variant)
+        console.log('📦 [DB Migration] Mengubah kolom variant di tabel products menjadi nullable...');
+        await db.query('ALTER TABLE products MODIFY COLUMN variant VARCHAR(255) NULL');
+        console.log('✅ [DB Migration] Kolom variant di tabel products berhasil diubah menjadi nullable.');
     } catch (err) {
         console.error('❌ [DB Migration] Gagal menjalankan migrasi:', err.message);
     }
