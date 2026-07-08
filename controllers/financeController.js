@@ -142,14 +142,36 @@ exports.getDashboardPage = async (req, res) => {
             total: parseFloat(r.total)
         }));
 
+        // Kueri kontribusi penjualan per kategori produk (breakdown untuk Doughnut Chart)
+        const categoryBreakdownQuery = `
+            SELECT p.category, SUM(i.total_selling_price) as total_selling_price, SUM(i.profit) as total_profit
+            FROM incomes i
+            JOIN products p ON i.product_id = p.id
+            WHERE i.company_id = ? AND i.status = 'Completed'${branchId ? ' AND i.branch_id = ?' : ''}
+            GROUP BY p.category
+            ORDER BY total_selling_price DESC
+        `;
+        const categoryBreakdownParams = branchId ? [companyId, branchId] : [companyId];
+        const [categoryBreakdown] = await db.query(categoryBreakdownQuery, categoryBreakdownParams);
+
+        const lowStockCountQuery = `
+            SELECT COUNT(*) as cnt FROM products
+            WHERE company_id = ? AND min_stock > 0 AND stock <= min_stock${branchId ? ' AND branch_id = ?' : ''}
+        `;
+        const lowStockCountParams = branchId ? [companyId, branchId] : [companyId];
+        const [[lowStockRow]] = await db.query(lowStockCountQuery, lowStockCountParams);
+        const lowStockCount = lowStockRow ? lowStockRow.cnt : 0;
+
         if (req.xhr) {
-            return res.json({ chartData, expenseBreakdown });
+            return res.json({ chartData, expenseBreakdown, categoryBreakdown, lowStockCount });
         }
 
-        res.render('dashboard', { 
-            summary, 
-            chartData, 
+        res.render('dashboard', {
+            summary,
+            chartData,
             expenseBreakdown,
+            categoryBreakdown,
+            lowStockCount,
             products,
             employees,
             branches,
