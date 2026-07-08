@@ -12,12 +12,7 @@ exports.getUsers = async (req, res) => {
         
         res.render('users', {
             users,
-            branches,
-            user: {
-                name: req.session.userName,
-                role: req.session.userRole,
-                branchId: req.session.branchId
-            }
+            branches
         });
     } catch (error) {
         res.status(500).send("Gagal memuat manajemen akun pengguna: " + error.message);

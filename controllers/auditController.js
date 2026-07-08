@@ -15,12 +15,7 @@ exports.getAuditLogsPage = async (req, res) => {
 
         const { rows: logs } = await AuditLog.getAll({ companyId, pageSize: 500 });
         res.render('audit', {
-            logs,
-            user: {
-                name: req.session.userName,
-                role: req.session.userRole,
-                branchId: req.session.branchId
-            }
+            logs
         });
     } catch (error) {
         res.status(500).send("Gagal memuat log audit: " + error.message);

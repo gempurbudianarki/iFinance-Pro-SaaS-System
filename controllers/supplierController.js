@@ -30,12 +30,7 @@ exports.getSuppliersPage = async (req, res) => {
             purchaseOrders,
             products,
             branches,
-            planTier,
-            user: {
-                name: req.session.userName,
-                role: req.session.userRole,
-                branchId: branchId
-            }
+            planTier
         });
     } catch (error) {
         res.status(500).send("Gagal memuat halaman supplier & restok: " + error.message);

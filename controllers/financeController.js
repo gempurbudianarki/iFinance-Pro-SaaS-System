@@ -155,12 +155,7 @@ exports.getDashboardPage = async (req, res) => {
             branches,
             selectedBranch: branchId,
             currentFilter: timeFilter,
-            showWelcome,
-            user: { 
-                name: req.session.userName || 'Owner Utama', 
-                role: req.session.userRole || 'owner', 
-                branchId 
-            } 
+            showWelcome
         });
     } catch (error) {
         res.status(500).send("Gagal memproses pengolahan data analitika dasbor: " + error.message);
@@ -186,9 +181,8 @@ exports.getFinancePage = async (req, res) => {
         const products = await Finance.getProductsByBranch(companyId, branchId, true) || [];
         const expenseLogs = await Finance.getExpenseLogs(companyId, branchId) || [];
         
-        res.render('finance', { 
-            branches, products, expenseLogs,
-            user: { name: req.session.userName, role: req.session.userRole, branchId }
+        res.render('finance', {
+            branches, products, expenseLogs
         });
     } catch (error) {
         res.status(500).send("Gagal memuat halaman finansial: " + error.message);
@@ -669,9 +663,8 @@ exports.getEmployeePage = async (req, res) => {
         const employees = await Finance.getEmployeesByBranch(companyId, branchId) || [];
         const currentMonth = new Date().toLocaleString('id-ID', { month: 'long', year: 'numeric' });
         
-        res.render('employees', { 
-            branches, employees, currentMonth,
-            user: { name: req.session.userName, role: req.session.userRole, branchId }
+        res.render('employees', {
+            branches, employees, currentMonth
         });
     } catch (error) { 
         res.status(500).send("Gagal memuat halaman karyawan: " + error.message); 
@@ -873,9 +866,8 @@ exports.getLogsPage = async (req, res) => {
         const incomeLogs = await Finance.getIncomeLogs(companyId, branchId) || [];
         const expenseLogs = await Finance.getExpenseLogs(companyId, branchId) || [];
         
-        res.render('logs', { 
-            incomeLogs, expenseLogs,
-            user: { name: req.session.userName, role: req.session.userRole, branchId }
+        res.render('logs', {
+            incomeLogs, expenseLogs
         });
     } catch (error) { 
         res.status(500).send("Gagal memuat log riwayat jurnal keuangan: " + error.message); 
@@ -913,12 +905,7 @@ exports.getCashierPage = async (req, res) => {
             products,
             employees,
             productItems: productItems || [],
-            recentSales: recentSales || [],
-            user: {
-                name: req.session.userName,
-                role: req.session.userRole,
-                branchId: branchId
-            }
+            recentSales: recentSales || []
         });
     } catch (error) {
         res.status(500).send("Gagal memuat panel kasir karyawan: " + error.message);
@@ -1156,12 +1143,7 @@ exports.getReturnsPage = async (req, res) => {
 
         res.render('finance/returns', {
             soldItems,
-            returnLogs,
-            user: {
-                name: req.session.userName,
-                role: req.session.userRole,
-                branchId: req.session.branchId
-            }
+            returnLogs
         });
     } catch (error) {
         res.status(500).send("Gagal memuat halaman retur barang: " + error.message);

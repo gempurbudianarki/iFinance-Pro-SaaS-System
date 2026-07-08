@@ -174,12 +174,7 @@ exports.getBillingPage = async (req, res) => {
             PLAN_LIMITS,
             showGraceWarning,
             graceDaysLeft,
-            query: req.query,
-            user: {
-                name: req.session.userName,
-                role: req.session.userRole,
-                branchId: req.session.branchId
-            }
+            query: req.query
         });
     } catch (error) {
         res.status(500).send('Gagal memuat halaman billing: ' + error.message);
@@ -202,8 +197,7 @@ exports.getSelectPlanPage = async (req, res) => {
             savedPromoCode,
             PLAN_PRICES,
             MIDTRANS_CLIENT_KEY,
-            MIDTRANS_JS_URL,
-            user: { name: req.session.userName, role: req.session.userRole }
+            MIDTRANS_JS_URL
         });
     } catch (error) {
         res.status(500).send('Gagal memuat halaman pemilihan paket: ' + error.message);

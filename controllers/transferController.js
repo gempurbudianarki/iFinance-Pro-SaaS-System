@@ -17,12 +17,7 @@ exports.getTransfersPage = async (req, res) => {
         res.render('transfers', {
             transfers,
             products,
-            branches,
-            user: {
-                name: req.session.userName,
-                role: req.session.userRole,
-                branchId: branchId
-            }
+            branches
         });
     } catch (error) {
         res.status(500).send("Gagal memuat halaman transfer stok: " + error.message);
