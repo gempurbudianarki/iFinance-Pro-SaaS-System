@@ -180,9 +180,11 @@ exports.getFinancePage = async (req, res) => {
         }
         const products = await Finance.getProductsByBranch(companyId, branchId, true) || [];
         const expenseLogs = await Finance.getExpenseLogs(companyId, branchId) || [];
-        
+        const [categoryRows] = await db.query('SELECT DISTINCT category FROM products WHERE company_id = ? ORDER BY category ASC', [companyId]);
+        const categoryList = categoryRows.map(r => r.category);
+
         res.render('finance', {
-            branches, products, expenseLogs
+            branches, products, expenseLogs, categoryList
         });
     } catch (error) {
         res.status(500).send("Gagal memuat halaman finansial: " + error.message);
@@ -194,7 +196,7 @@ exports.getFinancePage = async (req, res) => {
 // =========================================================================
 exports.createProduct = async (req, res) => {
     try {
-        let { branch_id, model_name, variant, cost_price, selling_price, stock } = req.body;
+        let { branch_id, model_name, variant, cost_price, selling_price, stock, category, tracks_imei, min_stock } = req.body;
         const companyId = req.session.companyId;
 
         const effectiveBranchId = getEffectiveBranchId(req);
@@ -212,22 +214,43 @@ exports.createProduct = async (req, res) => {
             return res.status(403).send('Akses ditolak: Cabang tidak terdaftar di perusahaan Anda.');
         }
 
-        await Finance.addProduct(companyId, branch_id, model_name, variant, cost_price, selling_price, stock);
+        // Kategori: default ke 'Handphone' jika kosong
+        category = (category || '').trim() || 'Handphone';
+
+        // Varian wajib diisi hanya untuk kategori Handphone
+        const isHandphoneCategory = category.trim().toLowerCase() === 'handphone';
+        if (isHandphoneCategory && !(variant || '').trim()) {
+            return res.status(400).send('Gagal: Varian wajib diisi untuk kategori Handphone.');
+        }
+        if (!isHandphoneCategory) {
+            variant = (variant || '').trim() || null;
+        }
+
+        // Lacak IMEI: hanya boleh true untuk plan Enterprise (atau super_admin)
+        const [[company]] = await db.query('SELECT plan_tier FROM companies WHERE id = ?', [companyId]);
+        const planTier = company ? company.plan_tier : 'trial';
+        const isEnterprise = req.session.userRole === 'super_admin' || planTier === 'enterprise';
+        const wantsTracksImei = tracks_imei === 'on' || tracks_imei === '1' || tracks_imei === true;
+        if (wantsTracksImei && !isEnterprise) {
+            return res.status(403).send('Gagal: Pelacakan IMEI per unit hanya tersedia untuk plan Enterprise.');
+        }
+        const tracksImeiValue = wantsTracksImei && isEnterprise;
+
+        const minStockValue = parseInt(min_stock) || 0;
+
+        await Finance.addProduct(companyId, branch_id, model_name, variant, cost_price, selling_price, stock, category, tracksImeiValue, minStockValue);
 
         // Audit Log
         AuditLog.log(
-            req.session.userId,
-            req.session.userName,
-            req.session.userRole,
+            req.session.userId, req.session.userName, req.session.userRole,
             'Product Created',
-            `Menambahkan produk baru: ${model_name} ${variant} (${stock} unit) dengan harga modal Rp ${parseFloat(cost_price).toLocaleString('id-ID')} dan harga jual Rp ${parseFloat(selling_price).toLocaleString('id-ID')}`,
-            req.ip,
-            companyId
+            `Menambahkan produk baru: ${model_name} ${variant || ''} kategori ${category} (${stock} unit) dengan harga modal Rp ${parseFloat(cost_price).toLocaleString('id-ID')} dan harga jual Rp ${parseFloat(selling_price).toLocaleString('id-ID')}`,
+            req.ip, companyId
         );
 
         res.redirect('/finance');
-    } catch (error) { 
-        res.status(500).send("Gagal menambah data produk gudang: " + error.message); 
+    } catch (error) {
+        res.status(500).send("Gagal menambah data produk gudang: " + error.message);
     }
 };
 
@@ -476,11 +499,10 @@ exports.addExpense = async (req, res) => {
 // =========================================================================
 exports.editProduct = async (req, res) => {
     try {
-        const { id, model_name, variant, cost_price, selling_price, stock } = req.body;
+        let { id, model_name, variant, cost_price, selling_price, stock, category, tracks_imei, min_stock } = req.body;
         const companyId = req.session.companyId;
-        
-        // Security check: Verify that product belongs to the manager's branch and company
-        const [prodRows] = await db.query('SELECT branch_id, model_name, variant, cost_price, selling_price, stock FROM products WHERE id = ? AND company_id = ?', [id, companyId]);
+
+        const [prodRows] = await db.query('SELECT branch_id, model_name, variant, cost_price, selling_price, stock, category, tracks_imei, min_stock FROM products WHERE id = ? AND company_id = ?', [id, companyId]);
         if (prodRows.length === 0) {
             return res.status(404).send('Produk tidak ditemukan.');
         }
@@ -489,44 +511,60 @@ exports.editProduct = async (req, res) => {
             return res.status(403).send('Akses ditolak: Anda tidak memiliki wewenang untuk mengedit produk cabang lain.');
         }
 
-        // Validasi Margin Laba Negatif
         if (parseFloat(selling_price) < parseFloat(cost_price)) {
             return res.status(400).send('Gagal: Harga jual toko tidak boleh lebih rendah dari harga modal beli.');
         }
 
         const oldProd = prodRows[0];
 
-        await Finance.updateProduct(companyId, id, model_name, variant, cost_price, selling_price, stock);
+        // Kategori: default ke 'Handphone' jika kosong
+        category = (category || '').trim() || 'Handphone';
 
-        // Generate JSON diff log
+        // Varian wajib diisi hanya untuk kategori Handphone
+        const isHandphoneCategory = category.trim().toLowerCase() === 'handphone';
+        if (isHandphoneCategory && !(variant || '').trim()) {
+            return res.status(400).send('Gagal: Varian wajib diisi untuk kategori Handphone.');
+        }
+        if (!isHandphoneCategory) {
+            variant = (variant || '').trim() || null;
+        }
+
+        // Lacak IMEI: hanya boleh true untuk plan Enterprise (atau super_admin)
+        const [[company]] = await db.query('SELECT plan_tier FROM companies WHERE id = ?', [companyId]);
+        const planTier = company ? company.plan_tier : 'trial';
+        const isEnterprise = req.session.userRole === 'super_admin' || planTier === 'enterprise';
+        const wantsTracksImei = tracks_imei === 'on' || tracks_imei === '1' || tracks_imei === true;
+        if (wantsTracksImei && !isEnterprise) {
+            return res.status(403).send('Gagal: Pelacakan IMEI per unit hanya tersedia untuk plan Enterprise.');
+        }
+        const tracksImeiValue = wantsTracksImei && isEnterprise;
+
+        const minStockValue = parseInt(min_stock) || 0;
+
+        await Finance.updateProduct(companyId, id, model_name, variant, cost_price, selling_price, stock, category, tracksImeiValue, minStockValue);
+
         const changes = {};
         if (oldProd.model_name !== model_name) changes.model_name = { old: oldProd.model_name, new: model_name };
         if (oldProd.variant !== variant) changes.variant = { old: oldProd.variant, new: variant };
         if (parseFloat(oldProd.cost_price) !== parseFloat(cost_price)) changes.cost_price = { old: parseFloat(oldProd.cost_price), new: parseFloat(cost_price) };
         if (parseFloat(oldProd.selling_price) !== parseFloat(selling_price)) changes.selling_price = { old: parseFloat(oldProd.selling_price), new: parseFloat(selling_price) };
         if (parseInt(oldProd.stock) !== parseInt(stock)) changes.stock = { old: parseInt(oldProd.stock), new: parseInt(stock) };
+        if (oldProd.category !== category) changes.category = { old: oldProd.category, new: category };
+        if (!!oldProd.tracks_imei !== tracksImeiValue) changes.tracks_imei = { old: !!oldProd.tracks_imei, new: tracksImeiValue };
+        if (parseInt(oldProd.min_stock) !== minStockValue) changes.min_stock = { old: parseInt(oldProd.min_stock), new: minStockValue };
 
         const detailsObj = {
-            action: 'UPDATE_PRODUCT',
-            target_table: 'products',
-            record_id: parseInt(id),
-            changes: changes
+            action: 'UPDATE_PRODUCT', target_table: 'products', record_id: parseInt(id), changes: changes
         };
 
-        // Audit Log
         AuditLog.log(
-            req.session.userId,
-            req.session.userName,
-            req.session.userRole,
-            'Product Updated',
-            JSON.stringify(detailsObj),
-            req.ip,
-            companyId
+            req.session.userId, req.session.userName, req.session.userRole,
+            'Product Updated', JSON.stringify(detailsObj), req.ip, companyId
         );
 
         res.redirect('/finance');
-    } catch (error) { 
-        res.status(500).send("Gagal memperbarui data produk: " + error.message); 
+    } catch (error) {
+        res.status(500).send("Gagal memperbarui data produk: " + error.message);
     }
 };
 
