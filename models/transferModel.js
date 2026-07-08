@@ -28,7 +28,7 @@ const Transfer = {
         }
 
         // 1. Get source product details
-        const [sourceProd] = await executor.query('SELECT model_name, variant, cost_price, selling_price, stock FROM products WHERE id = ? AND company_id = ?', [productId, companyId]);
+        const [sourceProd] = await executor.query('SELECT model_name, variant, cost_price, selling_price, stock, tracks_imei FROM products WHERE id = ? AND company_id = ?', [productId, companyId]);
         if (sourceProd.length === 0) throw new Error('Produk sumber tidak ditemukan');
         if (sourceProd[0].stock < quantity) throw new Error('Stok cabang asal tidak mencukupi untuk transfer ini');
 
@@ -44,7 +44,7 @@ const Transfer = {
             [productId, parseInt(quantity, 10)]
         );
 
-        if (isEnterprise) {
+        if (isEnterprise && sourceProd[0].tracks_imei) {
             if (itemsToTransfer.length !== parseInt(quantity)) {
                 throw new Error(`Data IMEI untuk produk ini tidak sinkron di database. Ditemukan ${itemsToTransfer.length} IMEI aktif dari ${quantity} unit yang ingin ditransfer. Mohon hubungi admin.`);
             }
@@ -75,13 +75,13 @@ const Transfer = {
         if (transfer.status !== 'In Transit') throw new Error('Transaksi transfer ini sudah selesai diproses.');
 
         // 2. Fetch original product details to insert/update at target branch
-        const [sourceProdRows] = await executor.query('SELECT model_name, variant, cost_price, selling_price FROM products WHERE id = ? AND company_id = ?', [transfer.product_id, companyId]);
+        const [sourceProdRows] = await executor.query('SELECT model_name, variant, cost_price, selling_price, category, tracks_imei, min_stock FROM products WHERE id = ? AND company_id = ?', [transfer.product_id, companyId]);
         if (sourceProdRows.length === 0) throw new Error('Produk referensi tidak ditemukan.');
-        const { model_name, variant, cost_price, selling_price } = sourceProdRows[0];
+        const { model_name, variant, cost_price, selling_price, category, tracks_imei, min_stock } = sourceProdRows[0];
 
         // 3. Find if product exists at target branch
         const [targetProd] = await executor.query(
-            'SELECT id FROM products WHERE branch_id = ? AND model_name = ? AND variant = ? AND company_id = ?',
+            'SELECT id FROM products WHERE branch_id = ? AND model_name = ? AND variant <=> ? AND company_id = ?',
             [transfer.to_branch_id, model_name, variant, companyId]
         );
 
@@ -93,8 +93,8 @@ const Transfer = {
         } else {
             // Create product at target branch
             const [insertResult] = await executor.query(
-                'INSERT INTO products (company_id, branch_id, model_name, variant, cost_price, selling_price, stock) VALUES (?, ?, ?, ?, ?, ?, ?)',
-                [companyId, transfer.to_branch_id, model_name, variant, cost_price, selling_price, transfer.quantity]
+                'INSERT INTO products (company_id, branch_id, model_name, variant, cost_price, selling_price, stock, category, tracks_imei, min_stock) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                [companyId, transfer.to_branch_id, model_name, variant, cost_price, selling_price, transfer.quantity, category, tracks_imei, min_stock]
             );
             targetProdId = insertResult.insertId;
         }
@@ -108,7 +108,7 @@ const Transfer = {
             [transfer.product_id, transfer.quantity]
         );
 
-        if (isEnterpriseApprove) {
+        if (isEnterpriseApprove && tracks_imei) {
             if (transferredItems.length !== parseInt(transfer.quantity)) {
                 throw new Error(`Data IMEI ter-transit tidak sinkron di database. Ditemukan ${transferredItems.length} dari ${transfer.quantity} unit.`);
             }

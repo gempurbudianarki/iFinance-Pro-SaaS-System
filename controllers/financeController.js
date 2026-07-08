@@ -154,16 +154,8 @@ exports.getDashboardPage = async (req, res) => {
         const categoryBreakdownParams = branchId ? [companyId, branchId] : [companyId];
         const [categoryBreakdown] = await db.query(categoryBreakdownQuery, categoryBreakdownParams);
 
-        const lowStockCountQuery = `
-            SELECT COUNT(*) as cnt FROM products
-            WHERE company_id = ? AND min_stock > 0 AND stock <= min_stock${branchId ? ' AND branch_id = ?' : ''}
-        `;
-        const lowStockCountParams = branchId ? [companyId, branchId] : [companyId];
-        const [[lowStockRow]] = await db.query(lowStockCountQuery, lowStockCountParams);
-        const lowStockCount = lowStockRow ? lowStockRow.cnt : 0;
-
         if (req.xhr) {
-            return res.json({ chartData, expenseBreakdown, categoryBreakdown, lowStockCount });
+            return res.json({ chartData, expenseBreakdown, categoryBreakdown });
         }
 
         res.render('dashboard', {
@@ -171,7 +163,6 @@ exports.getDashboardPage = async (req, res) => {
             chartData,
             expenseBreakdown,
             categoryBreakdown,
-            lowStockCount,
             products,
             employees,
             branches,
@@ -261,7 +252,7 @@ exports.createProduct = async (req, res) => {
         }
         const tracksImeiValue = wantsTracksImei && isEnterprise;
 
-        const minStockValue = parseInt(min_stock) || 0;
+        const minStockValue = Math.max(0, parseInt(min_stock) || 0);
 
         await Finance.addProduct(companyId, branch_id, model_name, variant, cost_price, selling_price, stock, category, tracksImeiValue, minStockValue);
 
@@ -562,9 +553,9 @@ exports.editProduct = async (req, res) => {
         if (wantsTracksImei && !isEnterprise) {
             return res.status(403).send('Gagal: Pelacakan IMEI per unit hanya tersedia untuk plan Enterprise.');
         }
-        const tracksImeiValue = wantsTracksImei && isEnterprise;
+        const tracksImeiValue = isEnterprise ? wantsTracksImei : !!oldProd.tracks_imei;
 
-        const minStockValue = parseInt(min_stock) || 0;
+        const minStockValue = Math.max(0, parseInt(min_stock) || 0);
 
         await Finance.updateProduct(companyId, id, model_name, variant, cost_price, selling_price, stock, category, tracksImeiValue, minStockValue);
 

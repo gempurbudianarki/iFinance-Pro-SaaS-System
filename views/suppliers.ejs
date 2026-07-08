@@ -112,7 +112,7 @@
 
                     <!-- Input Nomor IMEI -->
                     <div class="md:col-span-2">
-                        <% if (planTier === 'enterprise') { %>
+                        <% if (planTier === 'enterprise' || user.role === 'super_admin') { %>
                             <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5 pl-1">Nomor Seri IMEI (Pisahkan dengan koma jika lebih dari 1)</label>
                             <textarea id="restockImeis" name="imeis" placeholder="Contoh: IMEI-15PM-001, IMEI-15PM-002, ..." rows="2" required
                                 class="w-full p-3 clay-input text-xs font-medium text-slate-700 resize-none"></textarea>
@@ -286,7 +286,7 @@
         return true;
     }
 
-    <% if (planTier === 'enterprise') { %>
+    <% if (planTier === 'enterprise' || user.role === 'super_admin') { %>
     (function() {
         const productSelect = document.querySelector('select[name="product_id"]');
         const imeisTextarea = document.getElementById('restockImeis');
